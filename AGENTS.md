@@ -38,6 +38,11 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   orientación EXIF (sin eso, las fotos verticales de celular se guardan acostadas).
 - El seed corre al arrancar **solo si la base está vacía** (`SeedService`), así que es seguro
   en cada despliegue. Los datos de demo viven en `src/database/datos-demo.ts`.
+- El catálogo de demo es de **6 anfitriones ficticios** (`ANFITRIONES_DEMO`, cuentas USER,
+  uno por zona), no del ADMIN: así la demo se muestra entrando como anfitrión sin prestar
+  una cuenta ADMIN. `repartirCatalogoDemo()` pasó a cada uno lo suyo en producción
+  (05/10/2026) y después no hace nada; no le da alojamientos a un correo que ya existía
+  (los correos están en este repo público y alguien pudo registrarse antes).
 - Frontend Angular 20 **standalone + signals**, rutas con `loadComponent` (lazy), `@if`/`@for`
   (nunca `*ngIf`/`*ngFor`), `input()`/`output()` como funciones, OnPush.
 - El backend sirve el build de Angular (un proceso, un puerto): `useStaticAssets` los
@@ -156,9 +161,12 @@ vez por la contraseña del anfitrión de demostración, que estaba escrita en
   `SEED_ADMIN_PASSWORD`. Sin `JWT_SECRET` la app no arranca (caería al secreto de
   desarrollo, que es público); sin `SEED_ADMIN_PASSWORD`, el seed de una base vacía falla
   en vez de inventar una contraseña de ADMIN y escribirla en los logs.
-- La cuenta sembrada `anfitrion@delvallealmar.com` es **ADMIN**: puede editar y borrar
-  cualquier propiedad y ver la identidad de los huéspedes. Su contraseña nunca puede
-  quedar en el repositorio ni ser adivinable.
+- La cuenta sembrada `anfitrion@delvallealmar.com` (`ADMIN_INICIAL`) nace **ADMIN** para
+  que una base vacía tenga quien entre al panel; ya no es dueña de ningún alojamiento. Su
+  contraseña nunca puede quedar en el repositorio ni ser adivinable.
+- Los anfitriones de demo **no tienen contraseña en el código**: en producción se crean con
+  una aleatoria que nadie conoce y un ADMIN les asigna una desde /admin → Usuarios (en
+  desarrollo, `desarrollo-local`). Las asignadas se guardan fuera del repositorio.
 
 ## Convenciones
 

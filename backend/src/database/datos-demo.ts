@@ -635,18 +635,87 @@ export const PROPIEDADES: PropiedadDemo[] = [
 ];
 
 /**
- * Cuenta de demostración: dueña de todo el catálogo sembrado.
+ * Cuenta ADMIN con la que arranca una base vacía: sin ella nadie podría entrar al panel.
+ * Hasta el 05/10/2026 también era la dueña de todo el catálogo; ahora el catálogo es de
+ * ANFITRIONES_DEMO y esta cuenta no tiene alojamientos.
  *
  * La contraseña NO vive acá a propósito — este archivo está en un repositorio público y
  * una credencial de un usuario ADMIN (puede editar y borrar cualquier propiedad y ver la
  * identidad de los huéspedes) no puede quedar escrita en el código. La resuelve
- * SeedService a partir de SEED_ADMIN_PASSWORD, y si no está definida en producción,
- * genera una aleatoria y la muestra una única vez en los logs del arranque.
+ * SeedService a partir de SEED_ADMIN_PASSWORD, y en producción, sin ella, el seed falla.
  */
-export const ANFITRION_DEMO = {
-  nombre: 'Anfitrión',
+export const ADMIN_INICIAL = {
+  nombre: 'Administración',
   apellido: 'Del Valle al Mar',
   email: 'anfitrion@delvallealmar.com',
-  telefono: '3001234567',
   rol: 'ADMIN' as const,
 };
+
+export interface AnfitrionDemo {
+  nombre: string;
+  apellido: string;
+  email: string;
+  /** Municipios o destinos cuyos alojamientos de demostración son suyos. */
+  municipios: string[];
+}
+
+/**
+ * Anfitriones ficticios, uno por zona, para que la demo se vea como un catálogo de
+ * varios dueños y no de una sola cuenta, y para poder mostrarla entrando como anfitrión
+ * sin prestar una cuenta ADMIN. Son cuentas USER: como dueños editan lo suyo, ven quién
+ * reservó y responden el chat, y nada más.
+ *
+ * Sin contraseña en el código (repositorio público): en producción se crean con una
+ * aleatoria que nadie conoce y un ADMIN les asigna una desde /admin → Usuarios.
+ */
+export const ANFITRIONES_DEMO: AnfitrionDemo[] = [
+  {
+    nombre: 'Marta',
+    apellido: 'Brito',
+    email: 'marta.brito@delvallealmar.com',
+    municipios: ['Riohacha', 'Dibulla'],
+  },
+  {
+    nombre: 'Camilo',
+    apellido: 'Zúñiga',
+    email: 'camilo.zuniga@delvallealmar.com',
+    municipios: ['Palomino'],
+  },
+  {
+    nombre: 'Luz Marina',
+    apellido: 'Epieyú',
+    email: 'luzmarina.epieyu@delvallealmar.com',
+    municipios: ['Cabo de la Vela', 'Manaure', 'Uribia'],
+  },
+  {
+    nombre: 'Diana',
+    apellido: 'Maestre',
+    email: 'diana.maestre@delvallealmar.com',
+    municipios: ['Valledupar'],
+  },
+  {
+    nombre: 'Luis',
+    apellido: 'Torres',
+    email: 'luis.torres@delvallealmar.com',
+    municipios: ['Pueblo Bello', 'Manaure Balcón del Cesar'],
+  },
+  {
+    nombre: 'Patricia',
+    apellido: 'Fragozo',
+    email: 'patricia.fragozo@delvallealmar.com',
+    municipios: ['La Paz', 'San Diego', 'Chimichagua'],
+  },
+];
+
+/** Anfitrión de la zona de un alojamiento de demostración. */
+export function anfitrionDe(propiedad: PropiedadDemo): AnfitrionDemo {
+  const anfitrion = ANFITRIONES_DEMO.find((a) =>
+    a.municipios.includes(propiedad.municipio),
+  );
+  if (!anfitrion) {
+    throw new Error(
+      `Dato de demo inconsistente: ningún anfitrión cubre "${propiedad.municipio}"`,
+    );
+  }
+  return anfitrion;
+}

@@ -29,14 +29,18 @@ Abrir **http://localhost:3000** — documentación de la API en `/api/docs` (Swa
 fuera de producción).
 
 La primera vez, la base se crea sola y se siembra con el catálogo de demostración:
-12 municipios, 4 categorías, 28 propiedades y una cuenta de anfitrión
-(`anfitrion@delvallealmar.com`) dueña de todas ellas.
+12 municipios, 4 categorías, 28 propiedades repartidas entre 6 anfitriones ficticios (uno
+por zona, cuentas de usuario normal) y una cuenta ADMIN (`anfitrion@delvallealmar.com`).
 
-Su contraseña sale de `SEED_ADMIN_PASSWORD` (copia `backend/.env.example` a
+La contraseña del ADMIN sale de `SEED_ADMIN_PASSWORD` (copia `backend/.env.example` a
 `backend/.env` y defínela). En producción es **obligatoria**: si falta, el seed falla en
-vez de inventar una. Esa cuenta es ADMIN —puede editar cualquier propiedad y ver la
-identidad de los huéspedes— así que nunca debe tener una contraseña escrita en el
-repositorio ni aparecer en los logs.
+vez de inventar una. Esa cuenta puede editar cualquier propiedad y ver la identidad de los
+huéspedes, así que nunca debe tener una contraseña escrita en el repositorio ni aparecer
+en los logs.
+
+Los anfitriones (`ANFITRIONES_DEMO` en `backend/src/database/datos-demo.ts`) entran en
+local con `desarrollo-local`. En producción se crean con una contraseña aleatoria que nadie
+conoce, y un ADMIN les asigna una desde `/admin` → Usuarios.
 
 El sitio es una **demostración**: los alojamientos del catálogo son ficticios y un aviso
 visible en todas las páginas lo dice.

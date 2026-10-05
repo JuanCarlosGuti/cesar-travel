@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { randomBytes } from 'node:crypto';
+import { EntityManager, In, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { Caracteristica } from '../catalogo/entidades/caracteristica.entity';
@@ -10,7 +11,9 @@ import { Municipio } from '../catalogo/entidades/municipio.entity';
 import { Imagen } from '../propiedades/entidades/imagen.entity';
 import { Propiedad } from '../propiedades/entidades/propiedad.entity';
 import {
-  ANFITRION_DEMO,
+  ADMIN_INICIAL,
+  ANFITRIONES_DEMO,
+  anfitrionDe,
   CARACTERISTICAS,
   CATEGORIAS,
   DESTINOS_TURISTICOS,
@@ -35,14 +38,17 @@ interface DepartamentoDivipola {
 }
 
 /**
- * Prepara la base al arrancar. Son dos pasos independientes y ambos idempotentes:
+ * Prepara la base al arrancar. Son pasos independientes y todos idempotentes:
  *
  *  1. Ubicaciones: los 33 departamentos y 1.122 municipios de Colombia (DIVIPOLA del
  *     DANE) más los destinos turísticos que no son municipios. Se cargan desde un
  *     archivo del repositorio y no desde una API externa: son datos que cambian cada
  *     varios años, y depender de un servicio ajeno significaría que nadie puede publicar
  *     una propiedad si ese servicio está caído.
- *  2. Catálogo de demostración: categorías, servicios, anfitrión y 28 propiedades.
+ *  2. Catálogo de demostración: categorías, servicios, ADMIN inicial, anfitriones y 28
+ *     propiedades.
+ *  3. Reparto: en bases sembradas cuando todo el catálogo era del ADMIN inicial, pasa
+ *     cada alojamiento al anfitrión de su zona.
  *
  * Que sean independientes importa: si mañana se agrega un destino nuevo, se puede
  * recargar solo el paso 1 sin tocar las propiedades ya publicadas por usuarios reales.
@@ -68,6 +74,7 @@ export class SeedService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     await this.sembrarUbicaciones();
     await this.sembrarCatalogo();
+    await this.repartirCatalogoDemo();
   }
 
   /** Departamentos y municipios de Colombia + destinos turísticos. */
@@ -138,12 +145,13 @@ export class SeedService implements OnApplicationBootstrap {
       CARACTERISTICAS.map((c) => this.caracteristicas.create(c)),
     );
 
-    const anfitrion = await this.usuarios.save(
+    await this.usuarios.save(
       this.usuarios.create({
-        ...ANFITRION_DEMO,
-        password: await bcrypt.hash(this.passwordDelAnfitrion(), 10),
+        ...ADMIN_INICIAL,
+        password: await bcrypt.hash(this.passwordDelAdmin(), 10),
       }),
     );
+    const anfitriones = await this.crearAnfitriones(this.usuarios.manager);
 
     const buscarCategoria = (titulo: string): Categoria => {
       const encontrada = categorias.find((c) => c.titulo === titulo);
@@ -188,7 +196,7 @@ export class SeedService implements OnApplicationBootstrap {
         habitaciones: datos.habitaciones,
         banos: datos.banos,
         ...NORMAS_POR_DEFECTO,
-        duenio: anfitrion,
+        duenio: anfitriones.get(anfitrionDe(datos).email),
         categoria: buscarCategoria(datos.categoria),
         municipio,
         caracteristicas: serviciosDe(datos.categoria).map(buscarCaracteristica),
@@ -204,12 +212,103 @@ export class SeedService implements OnApplicationBootstrap {
 
     this.logger.log(
       `Catálogo listo: ${categorias.length} categorías y ${propiedades.length} ` +
-        `propiedades (anfitrión: ${anfitrion.email}).`,
+        `propiedades de ${anfitriones.size} anfitriones (ADMIN: ${ADMIN_INICIAL.email}).`,
     );
   }
 
   /**
-   * Contraseña del anfitrión de demostración, nunca escrita en el código:
+   * Las bases sembradas antes del 05/10/2026 (producción) tienen todo el catálogo a
+   * nombre del ADMIN inicial. Pasa cada alojamiento de demostración que siga siendo suyo
+   * al anfitrión de su zona. Se reconoce por título y dueño, así que no toca lo publicado
+   * por otros usuarios; después de la primera vez no encuentra nada y no hace nada.
+   */
+  async repartirCatalogoDemo(): Promise<void> {
+    const admin = await this.usuarios.findOneBy({ email: ADMIN_INICIAL.email });
+    if (!admin) {
+      return;
+    }
+    const pendientes = await this.propiedades.find({
+      where: {
+        duenio: { id: admin.id },
+        titulo: In(PROPIEDADES.map((p) => p.titulo)),
+      },
+    });
+    if (pendientes.length === 0) {
+      return;
+    }
+
+    // En una transacción: si algo falla, no quedan cuentas creadas sin sus alojamientos,
+    // que harían que el siguiente arranque las encontrara "ya existentes" (ver abajo).
+    const destino = new Map(
+      pendientes.map((propiedad) => {
+        const datos = PROPIEDADES.find((p) => p.titulo === propiedad.titulo);
+        return [propiedad.id, datos ? anfitrionDe(datos).email : null];
+      }),
+    );
+    const repartidos = await this.usuarios.manager.transaction(async (m) => {
+      const anfitriones = await this.crearAnfitriones(
+        m,
+        new Set(destino.values()),
+      );
+      let total = 0;
+      for (const [propiedadId, email] of destino) {
+        const anfitrion = email && anfitriones.get(email);
+        if (anfitrion) {
+          await m.update(Propiedad, propiedadId, { duenio: anfitrion });
+          total++;
+        }
+      }
+      return total;
+    });
+    if (repartidos === 0) {
+      return;
+    }
+
+    this.logger.log(
+      `Catálogo de demostración repartido: ${repartidos} alojamientos pasaron del ADMIN ` +
+        `inicial a sus anfitriones. Asígnales contraseña desde /admin → Usuarios.`,
+    );
+  }
+
+  /**
+   * Crea las cuentas de ANFITRIONES_DEMO que no existan (solo las de `correos`, si se
+   * indica) y devuelve solo esas, por correo.
+   *
+   * Una que ya exista NO se devuelve, así que no recibe alojamientos: los correos están en
+   * un repositorio público y cualquiera pudo registrarse con uno antes del despliegue para
+   * quedarse con el catálogo de esa zona.
+   */
+  private async crearAnfitriones(
+    m: EntityManager,
+    correos?: Set<string | null>,
+  ): Promise<Map<string, Usuario>> {
+    const creados = new Map<string, Usuario>();
+    for (const { nombre, apellido, email } of ANFITRIONES_DEMO) {
+      if (correos && !correos.has(email)) {
+        continue;
+      }
+      if (await m.existsBy(Usuario, { email })) {
+        this.logger.warn(
+          `${email} ya existía: no se le asigna ningún alojamiento de demostración.`,
+        );
+        continue;
+      }
+      const usuario = await m.save(
+        m.create(Usuario, {
+          nombre,
+          apellido,
+          email,
+          rol: 'USER',
+          password: await bcrypt.hash(this.passwordDeAnfitrion(), 10),
+        }),
+      );
+      creados.set(usuario.email, usuario);
+    }
+    return creados;
+  }
+
+  /**
+   * Contraseña del ADMIN inicial, nunca escrita en el código:
    *  - SEED_ADMIN_PASSWORD definida → esa (obligatoria en producción).
    *  - Producción sin definirla     → el arranque falla. Antes se generaba una al azar
    *                                   y se escribía en el log, pero la cuenta es ADMIN y
@@ -217,7 +316,7 @@ export class SeedService implements OnApplicationBootstrap {
    *                                   gente y quedan guardados.
    *  - Desarrollo local             → una fija y cómoda, sin valor fuera de tu máquina.
    */
-  private passwordDelAnfitrion(): string {
+  private passwordDelAdmin(): string {
     const definida = process.env.SEED_ADMIN_PASSWORD?.trim();
     if (definida) {
       return definida;
@@ -225,8 +324,20 @@ export class SeedService implements OnApplicationBootstrap {
     if (process.env.DATABASE_URL) {
       throw new Error(
         `SEED_ADMIN_PASSWORD no está definida: no se crea la cuenta ADMIN ` +
-          `${ANFITRION_DEMO.email} sin una contraseña elegida por quien administra.`,
+          `${ADMIN_INICIAL.email} sin una contraseña elegida por quien administra.`,
       );
+    }
+    return 'desarrollo-local';
+  }
+
+  /**
+   * Contraseña inicial de un anfitrión de demostración. En producción, una aleatoria que
+   * no se guarda ni se muestra: la cuenta no se puede usar hasta que un ADMIN le asigne
+   * una desde el panel. Así ninguna contraseña pasa por el código, los logs ni el CI.
+   */
+  private passwordDeAnfitrion(): string {
+    if (process.env.DATABASE_URL) {
+      return randomBytes(32).toString('hex');
     }
     return 'desarrollo-local';
   }
