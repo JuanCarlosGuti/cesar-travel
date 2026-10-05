@@ -88,7 +88,12 @@ export class ConversacionComponent {
           // nuevos, si no `scrollHeight` todavía es el de antes y el scroll queda corto.
           setTimeout(() => this.irAlFinal());
           if (lista.length > 0) {
-            this.api.marcarLeidos(this.conversacionId).subscribe({ error: () => {} });
+            this.api.marcarLeidos(this.conversacionId).subscribe({
+              error: () => {
+                // A propósito en silencio: si falla, el contador de no leídos se corrige en
+                // el siguiente sondeo y no vale la pena interrumpir la conversación.
+              },
+            });
           }
         }
       },

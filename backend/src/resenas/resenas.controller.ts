@@ -22,7 +22,10 @@ export class ResenasController {
 
   @Post()
   @UseGuards(JwtGuard)
-  async crear(@Body() datos: ResenaDto, @UsuarioActual() usuario: UsuarioAutenticado) {
+  async crear(
+    @Body() datos: ResenaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
     return aResenaResponse(await this.resenas.crear(datos, usuario));
   }
 

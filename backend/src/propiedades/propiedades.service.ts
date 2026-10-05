@@ -32,16 +32,22 @@ const CALIDAD_WEBP = 82;
 @Injectable()
 export class PropiedadesService {
   constructor(
-    @InjectRepository(Propiedad) private readonly propiedades: Repository<Propiedad>,
+    @InjectRepository(Propiedad)
+    private readonly propiedades: Repository<Propiedad>,
     @InjectRepository(Imagen) private readonly imagenes: Repository<Imagen>,
-    @InjectRepository(Categoria) private readonly categorias: Repository<Categoria>,
-    @InjectRepository(Municipio) private readonly municipios: Repository<Municipio>,
+    @InjectRepository(Categoria)
+    private readonly categorias: Repository<Categoria>,
+    @InjectRepository(Municipio)
+    private readonly municipios: Repository<Municipio>,
     @InjectRepository(Caracteristica)
     private readonly caracteristicas: Repository<Caracteristica>,
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
   ) {}
 
-  buscar(filtros: { categoriaId?: number; municipioId?: number }): Promise<Propiedad[]> {
+  buscar(filtros: {
+    categoriaId?: number;
+    municipioId?: number;
+  }): Promise<Propiedad[]> {
     const where: Record<string, unknown> = {};
     if (filtros.categoriaId) {
       where.categoria = { id: filtros.categoriaId };
@@ -73,7 +79,10 @@ export class PropiedadesService {
     });
   }
 
-  async crear(datos: PropiedadDto, duenio: UsuarioAutenticado): Promise<Propiedad> {
+  async crear(
+    datos: PropiedadDto,
+    duenio: UsuarioAutenticado,
+  ): Promise<Propiedad> {
     const propiedad = this.propiedades.create();
     await this.aplicar(propiedad, datos);
     // El dueño sale del token, nunca del body: nadie puede publicar a nombre de otro.
@@ -151,7 +160,9 @@ export class PropiedadesService {
 
     const imagen = propiedad.imagenes.find((item) => item.id === imagenId);
     if (!imagen) {
-      throw new NotFoundException(`La propiedad ${propiedadId} no tiene la imagen ${imagenId}`);
+      throw new NotFoundException(
+        `La propiedad ${propiedadId} no tiene la imagen ${imagenId}`,
+      );
     }
     await this.imagenes.remove(imagen);
   }
@@ -199,14 +210,25 @@ export class PropiedadesService {
     }
   }
 
-  private async aplicar(propiedad: Propiedad, datos: PropiedadDto): Promise<void> {
-    const categoria = await this.categorias.findOneBy({ id: datos.categoriaId });
+  private async aplicar(
+    propiedad: Propiedad,
+    datos: PropiedadDto,
+  ): Promise<void> {
+    const categoria = await this.categorias.findOneBy({
+      id: datos.categoriaId,
+    });
     if (!categoria) {
-      throw new NotFoundException(`No existe la categoría ${datos.categoriaId}`);
+      throw new NotFoundException(
+        `No existe la categoría ${datos.categoriaId}`,
+      );
     }
-    const municipio = await this.municipios.findOneBy({ id: datos.municipioId });
+    const municipio = await this.municipios.findOneBy({
+      id: datos.municipioId,
+    });
     if (!municipio) {
-      throw new NotFoundException(`No existe el municipio ${datos.municipioId}`);
+      throw new NotFoundException(
+        `No existe el municipio ${datos.municipioId}`,
+      );
     }
     const caracteristicas = await this.caracteristicas.findBy({
       id: In(datos.caracteristicaIds),

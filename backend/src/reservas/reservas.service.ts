@@ -32,19 +32,30 @@ export class ReservasService {
     private readonly propiedades: PropiedadesService,
   ) {}
 
-  async crear(datos: ReservaDto, huesped: UsuarioAutenticado): Promise<Reserva> {
+  async crear(
+    datos: ReservaDto,
+    huesped: UsuarioAutenticado,
+  ): Promise<Reserva> {
     const hoy = hoyEnColombia();
     if (datos.salida <= datos.entrada) {
-      throw new BadRequestException('La fecha de salida debe ser posterior a la de entrada');
+      throw new BadRequestException(
+        'La fecha de salida debe ser posterior a la de entrada',
+      );
     }
     if (datos.entrada < hoy) {
-      throw new BadRequestException('La fecha de entrada no puede estar en el pasado');
+      throw new BadRequestException(
+        'La fecha de entrada no puede estar en el pasado',
+      );
     }
     if (diasEntre(hoy, datos.entrada) > MAX_ANTICIPACION_DIAS) {
-      throw new BadRequestException('Solo se puede reservar con hasta un año de anticipación');
+      throw new BadRequestException(
+        'Solo se puede reservar con hasta un año de anticipación',
+      );
     }
     if (diasEntre(datos.entrada, datos.salida) > MAX_NOCHES) {
-      throw new BadRequestException(`La estadía máxima es de ${MAX_NOCHES} noches`);
+      throw new BadRequestException(
+        `La estadía máxima es de ${MAX_NOCHES} noches`,
+      );
     }
 
     const propiedad = await this.propiedades.buscarPorId(datos.propiedadId);
@@ -70,7 +81,9 @@ export class ReservasService {
     // caso común. Un lock o una restricción de exclusión en base queda para cuando el
     // volumen de reservas concurrentes lo justifique.
     if (await this.haySolapamiento(propiedad.id, datos.entrada, datos.salida)) {
-      throw new ConflictException('Esas fechas ya están reservadas para esta propiedad');
+      throw new ConflictException(
+        'Esas fechas ya están reservadas para esta propiedad',
+      );
     }
 
     return this.reservas.save(
@@ -99,7 +112,9 @@ export class ReservasService {
     const propiedad = await this.propiedades.buscarPorId(propiedadId);
     const esDuenio = propiedad.duenio?.id === solicitante.id;
     if (!esDuenio && solicitante.rol !== 'ADMIN') {
-      throw new ForbiddenException('Solo el dueño puede ver quién reservó esta propiedad');
+      throw new ForbiddenException(
+        'Solo el dueño puede ver quién reservó esta propiedad',
+      );
     }
     return this.reservas.find({
       where: { propiedad: { id: propiedadId } },
@@ -121,7 +136,9 @@ export class ReservasService {
   /** Ids de inmuebles con alguna reserva solapada en el rango — para el buscador. */
   async ocupadasEntre(entrada: string, salida: string): Promise<number[]> {
     if (salida <= entrada) {
-      throw new BadRequestException('La fecha final debe ser posterior a la inicial');
+      throw new BadRequestException(
+        'La fecha final debe ser posterior a la inicial',
+      );
     }
     const filas = await this.reservas
       .createQueryBuilder('reserva')
@@ -155,7 +172,10 @@ export class ReservasService {
   }
 
   /** ¿El usuario ya se hospedó ahí y la estadía terminó? — condición para reseñar. */
-  async tuvoEstadiaFinalizada(propiedadId: number, usuarioId: number): Promise<boolean> {
+  async tuvoEstadiaFinalizada(
+    propiedadId: number,
+    usuarioId: number,
+  ): Promise<boolean> {
     const hoy = hoyEnColombia();
     return this.reservas.exists({
       where: {

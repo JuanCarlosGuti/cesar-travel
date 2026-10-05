@@ -7,6 +7,9 @@
   @if (error(); as mensaje) {
     <p class="alerta" role="alert">{{ mensaje }}</p>
   }
+  @if (aviso(); as mensaje) {
+    <p class="exito" role="status">{{ mensaje }}</p>
+  }
 
   @if (resumen(); as r) {
     <dl class="resumen">
@@ -147,6 +150,14 @@
                       <button
                         type="button"
                         class="boton"
+                        [disabled]="ocupado() === 'usuario-' + u.id"
+                        (click)="abrirPassword(u)"
+                      >
+                        Contraseña
+                      </button>
+                      <button
+                        type="button"
+                        class="boton"
                         [class.boton--peligro]="!u.bloqueado"
                         [disabled]="ocupado() === 'usuario-' + u.id"
                         (click)="cambiarBloqueo(u)"
@@ -156,6 +167,26 @@
                     }
                   </td>
                 </tr>
+                @if (passwordPara() === u.id) {
+                  <tr class="fila-formulario">
+                    <td colspan="6">
+                      <form class="asignar" (ngSubmit)="guardarPassword(u)">
+                        <label [attr.for]="'pw-' + u.id">Contraseña nueva para {{ u.email }}</label>
+                        <input
+                          [id]="'pw-' + u.id"
+                          name="nueva"
+                          type="password"
+                          autocomplete="new-password"
+                          minlength="8"
+                          [ngModel]="passwordNueva()"
+                          (ngModelChange)="passwordNueva.set($event)"
+                        />
+                        <button type="submit" class="boton" [disabled]="ocupado() === 'usuario-' + u.id">Guardar</button>
+                        <button type="button" class="boton" (click)="passwordPara.set(null)">Cancelar</button>
+                      </form>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>

@@ -100,7 +100,10 @@ export function aResumen(propiedad: Propiedad) {
     banos: propiedad.banos,
     categoria: propiedad.categoria,
     municipio: aUbicacion(propiedad.municipio),
-    imagenPortada: imagenesOrdenadas(propiedad)[0]?.url ?? propiedad.categoria?.imagenUrl ?? null,
+    imagenPortada:
+      imagenesOrdenadas(propiedad)[0]?.url ??
+      propiedad.categoria?.imagenUrl ??
+      null,
     duenioId: propiedad.duenio?.id ?? null,
   };
 }

@@ -8,7 +8,10 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
+import { UsuarioAutenticado } from '../comun/jwt.guard';
+import { Propiedad } from '../propiedades/entidades/propiedad.entity';
 import { Usuario } from './entidades/usuario.entity';
+import { POLITICA_VERSION } from './politica';
 import {
   LoginDto,
   RegistroDto,
@@ -38,6 +41,8 @@ export class AuthService {
         // Vacío se guarda como null: "sin teléfono" tiene una sola representación.
         telefono: datos.telefono?.trim() || null,
         rol: 'USER',
+        politicaAceptadaEn: new Date(),
+        politicaVersion: POLITICA_VERSION,
       }),
     );
 
@@ -58,6 +63,58 @@ export class AuthService {
       throw new ForbiddenException('Esta cuenta está bloqueada');
     }
     return this.aSesion(usuario);
+  }
+
+  /**
+   * Derecho de supresión (Ley 1581): borra la cuenta y todo lo que cuelga de ella. Sus
+   * reservas, reseñas, chats y mensajes caen por ON DELETE CASCADE; sus alojamientos se
+   * borran a mano antes, porque la relación es SET NULL y quedarían publicados sin dueño
+   * (con ellos se van sus fotos y las reservas que otros tenían ahí).
+   *
+   * Una cuenta ADMIN no se elimina desde aquí: la del anfitrión de demostración es dueña
+   * de todo el catálogo, y el sitio tampoco puede quedarse sin administradores. Primero
+   * otro ADMIN le quita el rol desde el panel.
+   */
+  async eliminarCuenta(
+    solicitante: UsuarioAutenticado,
+    password: string,
+  ): Promise<void> {
+    const usuario = await this.usuarios.findOneByOrFail({ id: solicitante.id });
+    if (!(await bcrypt.compare(password, usuario.password))) {
+      throw new UnauthorizedException('La contraseña no es correcta');
+    }
+    if (usuario.rol === 'ADMIN') {
+      throw new ConflictException(
+        'Una cuenta de administrador no se elimina desde aquí: primero otro administrador debe quitarte el rol',
+      );
+    }
+    await this.usuarios.manager.transaction(async (m) => {
+      const propias = await m.find(Propiedad, {
+        where: { duenio: { id: usuario.id } },
+        select: { id: true },
+      });
+      if (propias.length) {
+        await m.delete(
+          Propiedad,
+          propias.map((p) => p.id),
+        );
+      }
+      await m.delete(Usuario, usuario.id);
+    });
+  }
+
+  /** Cambia la propia contraseña; pide la actual para que una sesión ajena abierta no baste. */
+  async cambiarPassword(
+    solicitante: UsuarioAutenticado,
+    actual: string,
+    nueva: string,
+  ): Promise<void> {
+    const usuario = await this.usuarios.findOneByOrFail({ id: solicitante.id });
+    if (!(await bcrypt.compare(actual, usuario.password))) {
+      throw new UnauthorizedException('La contraseña actual no es correcta');
+    }
+    usuario.password = await bcrypt.hash(nueva, 10);
+    await this.usuarios.save(usuario);
   }
 
   private aSesion(usuario: Usuario): SesionResponse {

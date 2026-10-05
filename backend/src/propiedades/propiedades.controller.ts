@@ -21,7 +21,10 @@ import { JwtGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { aDetalle, aResumen, PropiedadDto } from './dto/propiedad.dto';
-import { PropiedadesService, TAMANIO_MAXIMO_BYTES } from './propiedades.service';
+import {
+  PropiedadesService,
+  TAMANIO_MAXIMO_BYTES,
+} from './propiedades.service';
 
 @ApiTags('propiedades')
 @Controller('api')
@@ -53,13 +56,19 @@ export class PropiedadesController {
     @Param('duenioId', ParseIntPipe) duenioId: number,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
-    const encontradas = await this.propiedades.buscarPorDuenio(duenioId, usuario);
+    const encontradas = await this.propiedades.buscarPorDuenio(
+      duenioId,
+      usuario,
+    );
     return encontradas.map(aResumen);
   }
 
   @Post('propiedades')
   @UseGuards(JwtGuard)
-  async crear(@Body() datos: PropiedadDto, @UsuarioActual() usuario: UsuarioAutenticado) {
+  async crear(
+    @Body() datos: PropiedadDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
     return aDetalle(await this.propiedades.crear(datos, usuario));
   }
 
@@ -88,13 +97,19 @@ export class PropiedadesController {
   @UseGuards(JwtGuard)
   // Sin `limits`, Multer aceptaba archivos de cualquier tamaño en memoria antes de que
   // el servicio los validara: una sola petición podía agotar la RAM del servidor.
-  @UseInterceptors(FilesInterceptor('archivos', 10, { limits: { fileSize: TAMANIO_MAXIMO_BYTES } }))
+  @UseInterceptors(
+    FilesInterceptor('archivos', 10, {
+      limits: { fileSize: TAMANIO_MAXIMO_BYTES },
+    }),
+  )
   async agregarImagenes(
     @Param('id', ParseIntPipe) id: number,
     @UploadedFiles() archivos: Express.Multer.File[],
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
-    return aDetalle(await this.propiedades.agregarImagenes(id, archivos, usuario));
+    return aDetalle(
+      await this.propiedades.agregarImagenes(id, archivos, usuario),
+    );
   }
 
   @Delete('propiedades/:id/imagenes/:imagenId')
@@ -114,7 +129,8 @@ export class PropiedadesController {
     @Param('imagenId', ParseIntPipe) imagenId: number,
     @Res() respuesta: Response,
   ) {
-    const { buffer, tipoMime } = await this.propiedades.archivoDeImagen(imagenId);
+    const { buffer, tipoMime } =
+      await this.propiedades.archivoDeImagen(imagenId);
     respuesta.setHeader('Content-Type', tipoMime);
     respuesta.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     respuesta.send(buffer);

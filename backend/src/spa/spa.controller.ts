@@ -5,7 +5,7 @@ import type { Request, Response } from 'express';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Repository } from 'typeorm';
-import { imagenesOrdenadas } from '../propiedades/dto/propiedad.dto';
+import { aDetalle, imagenesOrdenadas } from '../propiedades/dto/propiedad.dto';
 import { Propiedad } from '../propiedades/entidades/propiedad.entity';
 
 /** El build de Angular (`npm run build` lo deja en backend/public). */
@@ -29,13 +29,17 @@ const RUTAS_SPA = [
   /^\/publicar(\/\d+)?$/,
   /^\/mensajes(\/\d+)?$/,
   /^\/admin$/,
+  /^\/mi-cuenta$/,
+  /^\/legales\/(politica-de-datos|terminos)$/,
 ];
 const RUTA_DETALLE = /^\/propiedades\/(\d+)$/;
 
 interface Metadatos {
-  titulo: string;
+  /** Sin título se conserva el de index.html (la home). */
+  titulo?: string;
   descripcion?: string;
   imagen?: string | null;
+  datosEstructurados?: Record<string, unknown>;
 }
 
 /**
@@ -56,7 +60,8 @@ export class SpaController {
   private plantilla: string | null = null;
 
   constructor(
-    @InjectRepository(Propiedad) private readonly propiedades: Repository<Propiedad>,
+    @InjectRepository(Propiedad)
+    private readonly propiedades: Repository<Propiedad>,
   ) {}
 
   @Get('robots.txt')
@@ -76,6 +81,7 @@ export class SpaController {
         'Disallow: /publicar',
         'Disallow: /mensajes',
         'Disallow: /admin',
+        'Disallow: /mi-cuenta',
         '',
         `Sitemap: ${origen}/sitemap.xml`,
         '',
@@ -90,13 +96,21 @@ export class SpaController {
       select: { id: true },
       order: { id: 'ASC' },
     });
-    const urls = ['/', '/buscar', ...propiedades.map((p) => `/propiedades/${p.id}`)];
+    const urls = [
+      '/',
+      '/buscar',
+      '/legales/politica-de-datos',
+      '/legales/terminos',
+      ...propiedades.map((p) => `/propiedades/${p.id}`),
+    ];
     res
       .type('application/xml')
       .send(
         '<?xml version="1.0" encoding="UTF-8"?>\n' +
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-          urls.map((ruta) => `  <url><loc>${escapar(origen + ruta)}</loc></url>`).join('\n') +
+          urls
+            .map((ruta) => `  <url><loc>${escapar(origen + ruta)}</loc></url>`)
+            .join('\n') +
           '\n</urlset>\n',
       );
   }
@@ -111,12 +125,18 @@ export class SpaController {
 
     const detalle = RUTA_DETALLE.exec(req.path);
     if (detalle) {
-      const propiedad = await this.propiedades.findOneBy({ id: Number(detalle[1]) });
+      const propiedad = await this.propiedades.findOneBy({
+        id: Number(detalle[1]),
+      });
       if (propiedad) {
         this.enviar(req, res, 200, {
           titulo: `${propiedad.titulo} · ${MARCA}`,
           descripcion: resumir(propiedad.descripcion),
-          imagen: imagenesOrdenadas(propiedad)[0]?.url ?? propiedad.categoria?.imagenUrl ?? null,
+          imagen:
+            imagenesOrdenadas(propiedad)[0]?.url ??
+            propiedad.categoria?.imagenUrl ??
+            null,
+          datosEstructurados: alojamientoEnSchema(propiedad, origenDe(req)),
         });
         return;
       }
@@ -124,18 +144,39 @@ export class SpaController {
       return;
     }
 
-    this.enviar(req, res, RUTAS_SPA.some((ruta) => ruta.test(req.path)) ? 200 : 404);
+    if (req.path === '/') {
+      this.enviar(req, res, 200, {
+        datosEstructurados: sitioEnSchema(origenDe(req)),
+      });
+      return;
+    }
+    this.enviar(
+      req,
+      res,
+      RUTAS_SPA.some((ruta) => ruta.test(req.path)) ? 200 : 404,
+    );
   }
 
-  private enviar(req: Request, res: Response, estado: number, meta?: Metadatos): void {
+  private enviar(
+    req: Request,
+    res: Response,
+    estado: number,
+    meta?: Metadatos,
+  ): void {
     const plantilla = this.leerPlantilla();
     if (!plantilla) {
-      res.status(503).type('text/plain').send('El frontend no está compilado: `npm run build`.');
+      res
+        .status(503)
+        .type('text/plain')
+        .send('El frontend no está compilado: `npm run build`.');
       return;
     }
     // index.html no se cachea: es la puerta a los archivos con hash de cada despliegue.
     res.setHeader('Cache-Control', 'no-cache');
-    res.status(estado).type('html').send(conMetadatos(plantilla, origenDe(req), req.path, meta));
+    res
+      .status(estado)
+      .type('html')
+      .send(conMetadatos(plantilla, origenDe(req), req.path, meta));
   }
 
   private leerPlantilla(): string | null {
@@ -155,10 +196,102 @@ function origenDe(req: Request): string {
   return `${req.protocol}://${req.get('host') ?? req.hostname}`;
 }
 
-function conMetadatos(html: string, origen: string, ruta: string, meta?: Metadatos): string {
+/*
+ * Datos estructurados (schema.org) para buscadores. Sin `aggregateRating` ni `offers`:
+ * no hay reseñas reales ni precio, y declararlos sería inventarlos. La descripción dice
+ * que el alojamiento es de demostración, para que nadie lo tome por un anuncio real si
+ * un buscador la muestra.
+ */
+const TIPO_POR_CATEGORIA: Record<string, string> = {
+  Apartamentos: 'Apartment',
+  Casas: 'House',
+  Fincas: 'House',
+};
+
+function alojamientoEnSchema(
+  propiedad: Propiedad,
+  origen: string,
+): Record<string, unknown> {
+  const p = aDetalle(propiedad);
+  const municipio = propiedad.municipio;
+  return {
+    '@context': 'https://schema.org',
+    '@type': TIPO_POR_CATEGORIA[p.categoria?.titulo ?? ''] ?? 'Accommodation',
+    name: p.titulo,
+    description: `Alojamiento de demostración (ficticio). ${resumir(p.descripcion, 300)}`,
+    url: `${origen}/propiedades/${p.id}`,
+    image: p.imagenes.map((imagen) => absoluta(imagen.url, origen)),
+    numberOfRooms: p.habitaciones,
+    numberOfBathroomsTotal: p.banos,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: p.municipio.nombre,
+      addressRegion: p.municipio.departamento,
+      addressCountry: 'CO',
+    },
+    ...(municipio?.latitud != null && municipio?.longitud != null
+      ? {
+          geo: {
+            '@type': 'GeoCoordinates',
+            latitude: municipio.latitud,
+            longitude: municipio.longitud,
+          },
+        }
+      : {}),
+  };
+}
+
+function sitioEnSchema(origen: string): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: MARCA,
+    url: `${origen}/`,
+    inLanguage: 'es-CO',
+    publisher: {
+      '@type': 'Organization',
+      name: 'Crear Code Cesar S.A.S.',
+      url: 'https://crearcodecesar.com',
+    },
+  };
+}
+
+/**
+ * JSON dentro de <script>: un "</script>" en un título cerraría la etiqueta antes de
+ * tiempo, así que se escapa "<" (y & por si acaso) como secuencia unicode, que el JSON
+ * sigue leyendo igual.
+ */
+function jsonEnHtml(datos: Record<string, unknown>): string {
+  return JSON.stringify(datos)
+    .replace(/</g, '\\u003c')
+    .replace(/&/g, '\\u0026');
+}
+
+/**
+ * Analítica con Plausible: sin cookies ni datos personales, así que no necesita aviso de
+ * consentimiento. Solo se carga si PLAUSIBLE_DOMINIO está definida (producción, en
+ * deploy.yml): en desarrollo no ensucia las estadísticas. Su origen está en la CSP de
+ * main.ts.
+ */
+function scriptAnalitica(): string | null {
+  const dominio = process.env.PLAUSIBLE_DOMINIO?.trim();
+  return dominio
+    ? `<script defer data-domain="${escapar(dominio)}" src="https://plausible.io/js/script.js"></script>`
+    : null;
+}
+
+function conMetadatos(
+  html: string,
+  origen: string,
+  ruta: string,
+  meta?: Metadatos,
+): string {
   let salida = html;
-  if (meta) {
-    salida = salida.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapar(meta.titulo)}</title>`);
+  if (meta?.titulo) {
+    salida = salida.replace(
+      /<title>[\s\S]*?<\/title>/,
+      `<title>${escapar(meta.titulo)}</title>`,
+    );
     if (meta.descripcion) {
       salida = salida.replace(
         /<meta\s+name="description"[\s\S]*?>/,
@@ -166,9 +299,14 @@ function conMetadatos(html: string, origen: string, ruta: string, meta?: Metadat
       );
     }
   }
-  const titulo = meta?.titulo ?? /<title>([\s\S]*?)<\/title>/.exec(html)?.[1]?.trim() ?? MARCA;
+  const titulo =
+    meta?.titulo ??
+    /<title>([\s\S]*?)<\/title>/.exec(html)?.[1]?.trim() ??
+    MARCA;
   const descripcion =
-    meta?.descripcion ?? /<meta\s+name="description"\s+content="([^"]*)"/.exec(html)?.[1] ?? '';
+    meta?.descripcion ??
+    /<meta\s+name="description"\s+content="([^"]*)"/.exec(html)?.[1] ??
+    '';
   const url = origen + ruta;
   const imagen = meta?.imagen ? absoluta(meta.imagen, origen) : null;
 
@@ -186,6 +324,12 @@ function conMetadatos(html: string, origen: string, ruta: string, meta?: Metadat
           `<meta name="twitter:card" content="summary_large_image">`,
         ]
       : [`<meta name="twitter:card" content="summary">`]),
+    ...(meta?.datosEstructurados
+      ? [
+          `<script type="application/ld+json">${jsonEnHtml(meta.datosEstructurados)}</script>`,
+        ]
+      : []),
+    ...(scriptAnalitica() ? [scriptAnalitica()!] : []),
   ];
   return salida.replace('</head>', `  ${etiquetas.join('\n  ')}\n</head>`);
 }
@@ -200,7 +344,10 @@ function resumir(texto: string, largo = 155): string {
   if (limpio.length <= largo) {
     return limpio;
   }
-  return limpio.slice(0, limpio.lastIndexOf(' ', largo)).replace(/[,.;:—-]+$/, '') + '…';
+  return (
+    limpio.slice(0, limpio.lastIndexOf(' ', largo)).replace(/[,.;:—-]+$/, '') +
+    '…'
+  );
 }
 
 function escapar(texto: string): string {

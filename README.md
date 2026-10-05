@@ -68,6 +68,7 @@ Para empezar de cero en local: borrar `backend/cesar-travel.db` y arrancar de nu
 | `PORT` | Puerto del servidor | `3000` |
 | `CORS_ORIGENES` | Orígenes permitidos, separados por coma | sin CORS (mismo origen) |
 | `DATABASE_SSL` | `false` para conectar a Postgres sin TLS | con TLS |
+| `PLAUSIBLE_DOMINIO` | Activa la analítica de Plausible para ese dominio | sin analítica |
 
 ## Despliegue
 
@@ -108,6 +109,10 @@ de producción.
 - **Reseñas**: solo quien se hospedó y ya terminó su estadía, una por propiedad.
 - **Chat interno** huésped↔anfitrión por propiedad, con no leídos y actualización por sondeo.
   Reemplaza al contacto por WhatsApp: no se expone ningún dato de contacto personal.
+- **Panel de administración** (`/admin`, solo ADMIN): todos los alojamientos, reservas,
+  usuarios y reseñas; bloquear cuentas, cambiar roles y contraseñas, moderar reseñas.
+- **Mi cuenta**: cambiar la contraseña y eliminar la cuenta. El registro pide aceptar la
+  [política de datos](https://delvallealmar.com/legales/politica-de-datos).
 - **Publicar y administrar** propiedades, con carga real de imágenes: se optimizan al subirlas
   (máximo 1600 px de ancho, convertidas a WebP — una foto de celular de 8 MB queda en ~0,6 MB)
   y se guardan en la base para sobrevivir a los despliegues en plataformas de filesystem

@@ -143,3 +143,30 @@
     text-decoration: underline;
   }
 }
+
+// Casilla de autorización de datos (Ley 1581).
+.campo--casilla {
+  margin-top: 4px;
+}
+
+.casilla {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  cursor: pointer;
+
+  input {
+    margin-top: 3px;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: $colorPpal;
+  }
+
+  a {
+    color: $colorAccent;
+    font-weight: 600;
+  }
+}

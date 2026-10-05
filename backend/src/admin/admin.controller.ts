@@ -14,7 +14,7 @@ import { AdminGuard, JwtGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { AdminService } from './admin.service';
-import { CambioUsuarioDto } from './dto/admin.dto';
+import { CambioUsuarioDto, PasswordAdminDto } from './dto/admin.dto';
 
 /**
  * Panel de administración: todo exige sesión y rol ADMIN. Borrar un alojamiento o
@@ -44,6 +44,16 @@ export class AdminController {
     @UsuarioActual() solicitante: UsuarioAutenticado,
   ) {
     return this.admin.cambiarUsuario(id, cambio, solicitante);
+  }
+
+  @Patch('usuarios/:id/password')
+  @HttpCode(204)
+  async asignarPassword(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() datos: PasswordAdminDto,
+    @UsuarioActual() solicitante: UsuarioAutenticado,
+  ) {
+    await this.admin.asignarPassword(id, datos.password, solicitante);
   }
 
   @Get('propiedades')

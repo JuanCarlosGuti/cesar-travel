@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Observable, forkJoin } from 'rxjs';
 import { ApiService } from '../../nucleo/api';
@@ -40,7 +41,7 @@ function hoyIso(): string {
  */
 @Component({
   selector: 'app-admin',
-  imports: [RouterLink],
+  imports: [FormsModule, RouterLink],
   templateUrl: './admin.html',
   styleUrl: './admin.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +61,11 @@ export class AdminComponent {
   protected readonly reservas = signal<AdminReserva[]>([]);
   protected readonly usuarios = signal<AdminUsuario[]>([]);
   protected readonly resenas = signal<AdminResena[]>([]);
+
+  /** Fila de usuario con el formulario de contraseña abierto, y lo escrito en él. */
+  protected readonly passwordPara = signal<number | null>(null);
+  protected readonly passwordNueva = signal('');
+  protected readonly aviso = signal<string | null>(null);
 
   protected readonly hoy = hoyIso();
   protected readonly miId = computed(() => this.sesion.usuario()?.id ?? null);
@@ -153,6 +159,34 @@ export class AdminComponent {
       texto,
       this.api.adminCambiarUsuario(u.id, { bloqueado: !u.bloqueado }),
     );
+  }
+
+  protected abrirPassword(u: AdminUsuario): void {
+    this.passwordPara.set(this.passwordPara() === u.id ? null : u.id);
+    this.passwordNueva.set('');
+    this.aviso.set(null);
+  }
+
+  protected guardarPassword(u: AdminUsuario): void {
+    const nueva = this.passwordNueva();
+    if (nueva.length < 8) {
+      this.error.set('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+    this.ocupado.set(`usuario-${u.id}`);
+    this.error.set(null);
+    this.api.adminAsignarPassword(u.id, nueva).subscribe({
+      next: () => {
+        this.ocupado.set(null);
+        this.passwordPara.set(null);
+        this.passwordNueva.set('');
+        this.aviso.set(`Contraseña nueva guardada para ${u.email}. Compártela por un medio seguro.`);
+      },
+      error: (respuesta: HttpErrorResponse) => {
+        this.ocupado.set(null);
+        this.error.set(mensajeDeError(respuesta));
+      },
+    });
   }
 
   protected eliminarResena(r: AdminResena): void {

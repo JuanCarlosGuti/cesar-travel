@@ -36,8 +36,18 @@
   font-weight: 600;
 }
 
+.pie__invitacion {
+  font-weight: 400 !important;
+  text-decoration: underline;
+}
+
 @include breakpoint-down('small') {
   .pie__texto {
     font-size: 0.75rem;
+  }
+
+  // En celular no caben tres bloques: el crédito ya está en el aviso de demo de arriba.
+  .pie__texto:last-child {
+    display: none;
   }
 }

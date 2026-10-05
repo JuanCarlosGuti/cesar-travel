@@ -19,7 +19,9 @@ $colorFondo: #fbf2de; // Arena — salinas de Manaure: fondo base de la interfaz
 $light: rgb(255, 255, 255);
 $lightGray: rgb(235, 235, 235);
 $backBody: $colorFondo; // el fondo de la interfaz ES Arena (identidad aprobada), no un gris genérico
-$buttonsText: rgb(255, 255, 255);
+// Texto sobre el dorado: Noche y no blanco. Blanco sobre #f0a600 mide 2,1:1 (WCAG pide
+// 4,5:1); Noche mide 7,2:1. Lo usan todos los botones dorados (mixin links).
+$buttonsText: $Dark;
 
 // Serif cálido para el nombre de la marca y títulos (identidad aprobada) — stack de sistema,
 // sin webfont extra que cargar.

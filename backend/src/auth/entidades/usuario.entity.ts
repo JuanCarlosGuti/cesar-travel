@@ -37,6 +37,16 @@ export class Usuario {
   @Column({ default: false })
   bloqueado: boolean;
 
+  /**
+   * Prueba de la autorización para tratar sus datos (Ley 1581): cuándo aceptó la política
+   * y qué versión. Null en las cuentas creadas antes de que existiera la casilla.
+   */
+  @Column({ type: Date, nullable: true })
+  politicaAceptadaEn: Date | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  politicaVersion: string | null;
+
   get nombreCompleto(): string {
     return `${this.nombre} ${this.apellido}`.trim();
   }

@@ -89,6 +89,23 @@ export const rutas: Routes = [
       import('./paginas/mensajes/conversacion').then((m) => m.ConversacionComponent),
   },
   {
+    path: 'mi-cuenta',
+    title: 'Mi cuenta',
+    canActivate: [sesionGuard],
+    loadComponent: () => import('./paginas/mi-cuenta/mi-cuenta').then((m) => m.MiCuentaComponent),
+  },
+  {
+    path: 'legales/politica-de-datos',
+    title: 'Política de tratamiento de datos',
+    loadComponent: () =>
+      import('./paginas/legales/legales').then((m) => m.PoliticaDatosComponent),
+  },
+  {
+    path: 'legales/terminos',
+    title: 'Términos y condiciones',
+    loadComponent: () => import('./paginas/legales/legales').then((m) => m.TerminosComponent),
+  },
+  {
     path: 'admin',
     title: 'Administración',
     canActivate: [sesionGuard, adminGuard],

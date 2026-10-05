@@ -64,6 +64,8 @@ export class RegistroComponent {
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(8)]],
       confirmacion: ['', [Validators.required]],
+      // Autorización previa y expresa (Ley 1581): sin marcarla no se envía el formulario.
+      aceptaPolitica: [false, [Validators.requiredTrue]],
     },
     { validators: contrasenasCoinciden },
   );
@@ -96,7 +98,7 @@ export class RegistroComponent {
 
     this.enviando.set(true);
     this.error.set(null);
-    const { nombre, apellido, email, password } = this.formulario.getRawValue();
+    const { nombre, apellido, email, password, aceptaPolitica } = this.formulario.getRawValue();
 
     this.api
       .registrar({
@@ -106,6 +108,7 @@ export class RegistroComponent {
         // Sin teléfono: la app nunca lo usaba, y pedir un dato que no se usa va contra la
         // minimización de datos personales (Ley 1581).
         password,
+        aceptaPolitica,
       })
       .subscribe({
         next: (sesion) => {

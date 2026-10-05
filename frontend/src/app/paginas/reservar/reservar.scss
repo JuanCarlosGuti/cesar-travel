@@ -43,7 +43,8 @@
 
 .encabezado {
   background: linear-gradient(135deg, $colorPpal 0%, #d99200 100%);
-  color: $light;
+  // Noche sobre dorado (7,2:1); el blanco de antes no se leía bien (2,1:1).
+  color: $Dark;
   padding: 30px 0;
   margin-bottom: 28px;
 

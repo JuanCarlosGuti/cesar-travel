@@ -25,7 +25,11 @@ export class SaludController {
   constructor(@InjectDataSource() private readonly fuente: DataSource) {}
 
   @Get()
-  async estado(): Promise<{ status: string; db: string; uptimeSeconds: number }> {
+  async estado(): Promise<{
+    status: string;
+    db: string;
+    uptimeSeconds: number;
+  }> {
     try {
       await this.fuente.query('SELECT 1');
     } catch {

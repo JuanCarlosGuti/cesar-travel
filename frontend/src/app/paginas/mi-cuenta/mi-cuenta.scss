@@ -1,0 +1,180 @@
+@use 'tokens' as *;
+
+.cuenta {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 36px 20px 72px;
+  color: $Dark;
+
+  h1 {
+    font-family: $fontSerif;
+    font-size: clamp(1.8rem, 4vw, 2.4rem);
+    margin: 0 0 20px;
+  }
+
+  a {
+    color: $colorAccent;
+    font-weight: 600;
+  }
+}
+
+.datos {
+  background: $light;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba($Dark, 0.08);
+  padding: 6px 18px;
+  margin: 0 0 16px;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba($Dark, 0.08);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  dt {
+    color: rgba($Dark, 0.6);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    word-break: break-all;
+  }
+}
+
+.nota {
+  font-size: 0.92rem;
+  color: rgba($Dark, 0.75);
+  margin: 0 0 32px;
+}
+
+.peligro {
+  border: 1px solid rgba($colorAccent, 0.35);
+  border-radius: 10px;
+  padding: 18px;
+  background: rgba($colorAccent, 0.04);
+
+  h2 {
+    font-family: $fontSerif;
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+    color: $colorAccent;
+  }
+
+  p {
+    margin: 0 0 14px;
+    font-size: 0.92rem;
+  }
+
+  label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 6px;
+  }
+}
+
+.fila {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+
+  input {
+    flex: 1 1 220px;
+    padding: 10px 12px;
+    border: 1px solid rgba($Dark, 0.25);
+    border-radius: 6px;
+    font: inherit;
+  }
+}
+
+.boton-peligro {
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: none;
+  background: $colorAccent;
+  color: $light;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.alerta {
+  background: rgba($colorAccent, 0.1);
+  border-left: 4px solid $colorAccent;
+  color: $colorAccent;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.bloque {
+  background: $light;
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba($Dark, 0.08);
+  padding: 18px;
+  margin-bottom: 24px;
+
+  h2 {
+    font-family: $fontSerif;
+    font-size: 1.25rem;
+    margin: 0 0 12px;
+  }
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 360px;
+
+  label {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-top: 6px;
+  }
+
+  input {
+    padding: 10px 12px;
+    border: 1px solid rgba($Dark, 0.25);
+    border-radius: 6px;
+    font: inherit;
+  }
+}
+
+.boton {
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  border: none;
+  background: $colorPpal;
+  color: $Dark;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.exito {
+  background: rgba($colorSupport, 0.12);
+  border-left: 4px solid $colorSupport;
+  color: $colorSupport;
+  padding: 10px 12px;
+  border-radius: 6px;
+}

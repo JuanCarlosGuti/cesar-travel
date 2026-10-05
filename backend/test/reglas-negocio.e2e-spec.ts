@@ -64,7 +64,11 @@ describe('Reglas de negocio (e2e)', () => {
 
     const nest = modulo.createNestApplication();
     nest.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      }),
     );
     await nest.init();
     app = nest.getHttpServer() as App;
@@ -75,18 +79,21 @@ describe('Reglas de negocio (e2e)', () => {
       apellido: 'Anfitriona',
       email: 'ana@test.co',
       password: 'password123',
+      aceptaPolitica: true,
     });
     const huesped = await servidor.post('/api/auth/registro').send({
       nombre: 'Beto',
       apellido: 'Huésped',
       email: 'beto@test.co',
       password: 'password123',
+      aceptaPolitica: true,
     });
     const otro = await servidor.post('/api/auth/registro').send({
       nombre: 'Caro',
       apellido: 'Curiosa',
       email: 'caro@test.co',
       password: 'password123',
+      aceptaPolitica: true,
     });
     tokenAnfitrion = anfitrion.body.token;
     tokenHuesped = huesped.body.token;
@@ -98,8 +105,12 @@ describe('Reglas de negocio (e2e)', () => {
     const departamentos = nest.get<Repository<Departamento>>(
       getRepositoryToken(Departamento),
     );
-    const municipios = nest.get<Repository<Municipio>>(getRepositoryToken(Municipio));
-    const categorias = nest.get<Repository<Categoria>>(getRepositoryToken(Categoria));
+    const municipios = nest.get<Repository<Municipio>>(
+      getRepositoryToken(Municipio),
+    );
+    const categorias = nest.get<Repository<Categoria>>(
+      getRepositoryToken(Categoria),
+    );
     const caracteristicas = nest.get<Repository<Caracteristica>>(
       getRepositoryToken(Caracteristica),
     );
@@ -109,7 +120,9 @@ describe('Reglas de negocio (e2e)', () => {
     const municipio = await municipios.save(
       municipios.create({ nombre: 'Palomino', tipo: 'Destino', departamento }),
     );
-    const categoria = await categorias.save(categorias.create({ titulo: 'Casas' }));
+    const categoria = await categorias.save(
+      categorias.create({ titulo: 'Casas' }),
+    );
     const caracteristica = await caracteristicas.save(
       caracteristicas.create({ nombre: 'Wifi', icono: 'wifi' }),
     );
@@ -175,11 +188,15 @@ describe('Reglas de negocio (e2e)', () => {
     expect(respuesta.body.length).toBeGreaterThan(0);
     expect(JSON.stringify(respuesta.body)).not.toContain('Beto');
   });
-/**
+  /**
    * Reservas que la API ya no deja crear (fechas pasadas): se insertan directo en la
    * base para probar lo que pasa con estadías empezadas o terminadas.
    */
-  async function reservaDirecta(email: string, entrada: string, salida: string) {
+  async function reservaDirecta(
+    email: string,
+    entrada: string,
+    salida: string,
+  ) {
     return reservas.save(
       reservas.create({
         propiedad: { id: propiedadId },
@@ -265,6 +282,88 @@ describe('Reglas de negocio (e2e)', () => {
       .expect(404);
   });
 
+  describe('autorización de datos y eliminación de cuenta', () => {
+    it('no crea la cuenta sin aceptar la política de datos', async () => {
+      const datos = {
+        nombre: 'Eva',
+        apellido: 'Sincasilla',
+        email: 'eva@test.co',
+        password: 'password123',
+      };
+      await servidor.post('/api/auth/registro').send(datos).expect(400);
+      await servidor
+        .post('/api/auth/registro')
+        .send({ ...datos, aceptaPolitica: false })
+        .expect(400);
+    });
+
+    it('guarda cuándo y qué versión de la política se aceptó', async () => {
+      const beto = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      expect(beto.politicaAceptadaEn).toBeTruthy();
+      expect(beto.politicaVersion).toBeTruthy();
+    });
+
+    it('elimina la cuenta con la contraseña, y con ella sus alojamientos y reservas', async () => {
+      const dani = await servidor.post('/api/auth/registro').send({
+        nombre: 'Dani',
+        apellido: 'Despide',
+        email: 'dani@test.co',
+        password: 'password123',
+        aceptaPolitica: true,
+      });
+      const tokenDani = dani.body.token;
+      const base = (await servidor.get(`/api/propiedades/${propiedadId}`)).body;
+      const idSuya = (
+        await servidor
+          .post('/api/propiedades')
+          .set('Authorization', `Bearer ${tokenDani}`)
+          .send({
+            titulo: 'Cabaña de Dani',
+            descripcion: 'Se va con la cuenta',
+            direccion: 'Vereda',
+            habitaciones: 1,
+            banos: 1,
+            categoriaId: base.categoria.id,
+            municipioId: base.municipio.id,
+            caracteristicaIds: base.caracteristicas.map(
+              (c: { id: number }) => c.id,
+            ),
+          })
+          .expect(201)
+      ).body.id;
+      await servidor
+        .post('/api/reservas')
+        .set('Authorization', `Bearer ${tokenDani}`)
+        .send({ propiedadId, entrada: fecha(70), salida: fecha(72) })
+        .expect(201);
+
+      await servidor
+        .post('/api/auth/eliminar-cuenta')
+        .set('Authorization', `Bearer ${tokenDani}`)
+        .send({ password: 'otra-cualquiera' })
+        .expect(401);
+      await servidor
+        .post('/api/auth/eliminar-cuenta')
+        .set('Authorization', `Bearer ${tokenDani}`)
+        .send({ password: 'password123' })
+        .expect(204);
+
+      expect(await usuarios.findOneBy({ email: 'dani@test.co' })).toBeNull();
+      await servidor.get(`/api/propiedades/${idSuya}`).expect(404);
+      const ocupadas = await servidor
+        .get(`/api/reservas/disponibilidad/${propiedadId}`)
+        .expect(200);
+      expect(
+        ocupadas.body.some((r: { entrada: string }) => r.entrada === fecha(70)),
+      ).toBe(false);
+      // La sesión que tenía abierta ya no vale.
+      await servidor
+        .get('/api/auth/yo')
+        .set('Authorization', `Bearer ${tokenDani}`)
+        .expect(401);
+    });
+  });
+
   describe('panel de administración', () => {
     let tokenAdmin: string;
 
@@ -314,7 +413,10 @@ describe('Reglas de negocio (e2e)', () => {
         .send({ bloqueado: true })
         .expect(200);
 
-      await servidor.get('/api/auth/yo').set('Authorization', `Bearer ${tokenOtro}`).expect(401);
+      await servidor
+        .get('/api/auth/yo')
+        .set('Authorization', `Bearer ${tokenOtro}`)
+        .expect(401);
       await servidor
         .post('/api/auth/login')
         .send({ email: 'caro@test.co', password: 'password123' })
@@ -332,6 +434,40 @@ describe('Reglas de negocio (e2e)', () => {
         .delete(`/api/admin/resenas/${lista.body[0].id}`)
         .set('Authorization', `Bearer ${tokenAdmin}`)
         .expect(204);
+    });
+
+    it('el ADMIN le asigna contraseña a otra cuenta, pero no a la suya', async () => {
+      const beto = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      await servidor
+        .patch(`/api/admin/usuarios/${beto.id}/password`)
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({ password: 'nueva-de-beto-1' })
+        .expect(204);
+      const ana = await usuarios.findOneByOrFail({ email: 'ana@test.co' });
+      await servidor
+        .patch(`/api/admin/usuarios/${ana.id}/password`)
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({ password: 'cualquiera-123' })
+        .expect(409);
+      // Beto cambia la suya desde Mi cuenta: la actual equivocada no sirve.
+      await servidor
+        .post('/api/auth/cambiar-password')
+        .set('Authorization', `Bearer ${tokenHuesped}`)
+        .send({ actual: 'password123', nueva: 'otra-de-beto-2' })
+        .expect(401);
+      await servidor
+        .post('/api/auth/cambiar-password')
+        .set('Authorization', `Bearer ${tokenHuesped}`)
+        .send({ actual: 'nueva-de-beto-1', nueva: 'otra-de-beto-2' })
+        .expect(204);
+    });
+
+    it('un ADMIN no puede eliminar su propia cuenta', async () => {
+      await servidor
+        .post('/api/auth/eliminar-cuenta')
+        .set('Authorization', `Bearer ${tokenAdmin}`)
+        .send({ password: 'password123' })
+        .expect(409);
     });
   });
 

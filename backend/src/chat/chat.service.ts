@@ -31,7 +31,10 @@ export class ChatService {
   ) {}
 
   /** Abre la conversación con el dueño del inmueble, o devuelve la que ya existía. */
-  async abrir(propiedadId: number, huesped: UsuarioAutenticado): Promise<Conversacion> {
+  async abrir(
+    propiedadId: number,
+    huesped: UsuarioAutenticado,
+  ): Promise<Conversacion> {
     const propiedad = await this.propiedades.buscarPorId(propiedadId);
     if (!propiedad.duenio) {
       throw new BadRequestException('Esta propiedad no tiene dueño asignado');
@@ -108,7 +111,11 @@ export class ChatService {
     }));
   }
 
-  async enviar(conversacionId: number, cuerpo: string, autor: UsuarioAutenticado) {
+  async enviar(
+    conversacionId: number,
+    cuerpo: string,
+    autor: UsuarioAutenticado,
+  ) {
     const conversacion = await this.exigirParticipante(conversacionId, autor);
     const texto = cuerpo?.trim();
     if (!texto) {
@@ -124,7 +131,9 @@ export class ChatService {
     );
 
     // Mueve la conversación al tope de la bandeja del otro participante.
-    await this.conversaciones.update(conversacion.id, { actualizadaEn: new Date() });
+    await this.conversaciones.update(conversacion.id, {
+      actualizadaEn: new Date(),
+    });
 
     return {
       id: mensaje.id,
@@ -135,7 +144,10 @@ export class ChatService {
   }
 
   /** Marca como leídos los mensajes que recibió el usuario en esta conversación. */
-  async marcarLeidos(conversacionId: number, usuario: UsuarioAutenticado): Promise<void> {
+  async marcarLeidos(
+    conversacionId: number,
+    usuario: UsuarioAutenticado,
+  ): Promise<void> {
     await this.exigirParticipante(conversacionId, usuario);
     await this.mensajes
       .createQueryBuilder()
@@ -165,12 +177,17 @@ export class ChatService {
     conversacionId: number,
     usuario: UsuarioAutenticado,
   ): Promise<Conversacion> {
-    const conversacion = await this.conversaciones.findOneBy({ id: conversacionId });
+    const conversacion = await this.conversaciones.findOneBy({
+      id: conversacionId,
+    });
     if (!conversacion) {
-      throw new NotFoundException(`No existe la conversación ${conversacionId}`);
+      throw new NotFoundException(
+        `No existe la conversación ${conversacionId}`,
+      );
     }
     const participa =
-      conversacion.huesped.id === usuario.id || conversacion.duenio.id === usuario.id;
+      conversacion.huesped.id === usuario.id ||
+      conversacion.duenio.id === usuario.id;
     if (!participa) {
       throw new ForbiddenException('No participas en esta conversación');
     }

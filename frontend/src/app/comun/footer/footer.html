@@ -1,10 +1,25 @@
 <footer class="pie">
   <div class="pie__interior">
     <p class="pie__texto">&copy; 2026 Del Valle al Mar</p>
+    <p class="pie__texto pie__legales">
+      <a routerLink="/legales/politica-de-datos">Privacidad</a>&nbsp;<span aria-hidden="true">·</span>&nbsp;<a routerLink="/legales/terminos">Términos</a>
+    </p>
     <!-- Antes había íconos de Facebook, Instagram y X sin enlace: la marca no tiene
          redes todavía, y un ícono que no lleva a ningún lado resta confianza. -->
     <p class="pie__texto">
-      Demo de <a href="https://crearcodecesar.com" target="_blank" rel="noopener">Crear Code Cesar</a>
+      <!-- Publicidad de Crear Code a propósito discreta: un enlace en el pie, no en el aviso. -->
+      Demo de <a
+        href="https://crearcodecesar.com"
+        target="_blank"
+        rel="noopener"
+        (click)="analitica.evento('clic_crear_code', { destino: 'sitio' })"
+      >Crear Code Cesar</a>&nbsp;<span aria-hidden="true">·</span>&nbsp;<a
+        class="pie__invitacion"
+        (click)="analitica.evento('clic_crear_code', { destino: 'whatsapp' })"
+        href="https://wa.me/573239885883?text=Vi%20la%20demo%20Del%20Valle%20al%20Mar%20y%20quiero%20algo%20similar%20para%20mi%20negocio"
+        target="_blank"
+        rel="noopener"
+      >¿Quieres una así?</a>
     </p>
   </div>
 </footer>

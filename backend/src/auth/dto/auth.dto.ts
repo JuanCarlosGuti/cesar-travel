@@ -1,23 +1,45 @@
 import {
+  Equals,
+  IsBoolean,
   IsEmail,
   IsNotEmpty,
   IsOptional,
+  IsString,
   Matches,
+  MaxLength,
   MinLength,
 } from 'class-validator';
 
 export class RegistroDto {
+  @IsString()
   @IsNotEmpty({ message: 'El nombre es obligatorio' })
+  @MaxLength(60)
   nombre: string;
 
+  @IsString()
   @IsNotEmpty({ message: 'El apellido es obligatorio' })
+  @MaxLength(60)
   apellido: string;
 
   @IsEmail({}, { message: 'Ingresa un email válido' })
+  @MaxLength(120)
   email: string;
 
+  // 72: bcrypt ignora lo que pase de 72 bytes; más largo daría una falsa sensación de seguridad.
+  @IsString()
   @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
+  @MaxLength(72, { message: 'La contraseña admite hasta 72 caracteres' })
   password: string;
+
+  /**
+   * Autorización previa y expresa para tratar los datos (Ley 1581, art. 9): sin ella no se
+   * crea la cuenta. Solo vale `true`; el backend guarda cuándo y qué versión se aceptó.
+   */
+  @IsBoolean()
+  @Equals(true, {
+    message: 'Debes aceptar la Política de tratamiento de datos',
+  })
+  aceptaPolitica: boolean;
 
   /** Opcional: sin @IsNotEmpty, y @Matches no valida cuando el valor es nulo. */
   @IsOptional()
@@ -46,4 +68,24 @@ export interface UsuarioResponse {
 
 export interface SesionResponse extends UsuarioResponse {
   token: string;
+}
+
+/** Eliminar la propia cuenta pide la contraseña: una sesión olvidada abierta no basta. */
+export class EliminarCuentaDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Escribe tu contraseña para confirmar' })
+  password: string;
+}
+
+export class CambiarPasswordDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Escribe tu contraseña actual' })
+  actual: string;
+
+  @IsString()
+  @MinLength(8, {
+    message: 'La contraseña nueva debe tener al menos 8 caracteres',
+  })
+  @MaxLength(72, { message: 'La contraseña admite hasta 72 caracteres' })
+  nueva: string;
 }

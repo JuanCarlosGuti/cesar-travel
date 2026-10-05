@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import * as bcrypt from 'bcryptjs';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { Usuario } from '../auth/entidades/usuario.entity';
@@ -13,7 +18,12 @@ import { CambioUsuarioDto } from './dto/admin.dto';
 /** Datos de una persona que ve el administrador (nunca el hash de la contraseña). */
 function aPersona(usuario: Usuario | null) {
   return usuario
-    ? { id: usuario.id, nombre: usuario.nombre, apellido: usuario.apellido, email: usuario.email }
+    ? {
+        id: usuario.id,
+        nombre: usuario.nombre,
+        apellido: usuario.apellido,
+        email: usuario.email,
+      }
     : null;
 }
 
@@ -27,23 +37,39 @@ function aPersona(usuario: Usuario | null) {
 export class AdminService {
   constructor(
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
-    @InjectRepository(Propiedad) private readonly propiedades: Repository<Propiedad>,
+    @InjectRepository(Propiedad)
+    private readonly propiedades: Repository<Propiedad>,
     @InjectRepository(Reserva) private readonly reservas: Repository<Reserva>,
     @InjectRepository(Resena) private readonly resenas: Repository<Resena>,
   ) {}
 
   async resumen() {
-    const [usuarios, admins, bloqueados, propiedades, reservas, reservasPorVenir, resenas] =
-      await Promise.all([
-        this.usuarios.count(),
-        this.usuarios.countBy({ rol: 'ADMIN' }),
-        this.usuarios.countBy({ bloqueado: true }),
-        this.propiedades.count(),
-        this.reservas.count(),
-        this.reservas.countBy({ entrada: MoreThan(hoyEnColombia()) }),
-        this.resenas.count(),
-      ]);
-    return { usuarios, admins, bloqueados, propiedades, reservas, reservasPorVenir, resenas };
+    const [
+      usuarios,
+      admins,
+      bloqueados,
+      propiedades,
+      reservas,
+      reservasPorVenir,
+      resenas,
+    ] = await Promise.all([
+      this.usuarios.count(),
+      this.usuarios.countBy({ rol: 'ADMIN' }),
+      this.usuarios.countBy({ bloqueado: true }),
+      this.propiedades.count(),
+      this.reservas.count(),
+      this.reservas.countBy({ entrada: MoreThan(hoyEnColombia()) }),
+      this.resenas.count(),
+    ]);
+    return {
+      usuarios,
+      admins,
+      bloqueados,
+      propiedades,
+      reservas,
+      reservasPorVenir,
+      resenas,
+    };
   }
 
   async listarUsuarios() {
@@ -61,23 +87,34 @@ export class AdminService {
     }));
   }
 
-  async cambiarUsuario(id: number, cambio: CambioUsuarioDto, solicitante: UsuarioAutenticado) {
+  async cambiarUsuario(
+    id: number,
+    cambio: CambioUsuarioDto,
+    solicitante: UsuarioAutenticado,
+  ) {
     const usuario = await this.usuarios.findOneBy({ id });
     if (!usuario) {
       throw new NotFoundException(`No existe el usuario ${id}`);
     }
     // Protecciones para no dejar el sitio sin quien lo administre.
     if (id === solicitante.id) {
-      throw new ConflictException('No puedes cambiar tu propio rol ni bloquear tu cuenta');
+      throw new ConflictException(
+        'No puedes cambiar tu propio rol ni bloquear tu cuenta',
+      );
     }
     const dejaDeSerAdminActivo =
       usuario.rol === 'ADMIN' &&
       !usuario.bloqueado &&
       (cambio.rol === 'USER' || cambio.bloqueado === true);
     if (dejaDeSerAdminActivo) {
-      const adminsActivos = await this.usuarios.countBy({ rol: 'ADMIN', bloqueado: false });
+      const adminsActivos = await this.usuarios.countBy({
+        rol: 'ADMIN',
+        bloqueado: false,
+      });
       if (adminsActivos <= 1) {
-        throw new ConflictException('Debe quedar al menos un administrador activo');
+        throw new ConflictException(
+          'Debe quedar al menos un administrador activo',
+        );
       }
     }
     if (cambio.rol) {
@@ -87,7 +124,33 @@ export class AdminService {
       usuario.bloqueado = cambio.bloqueado;
     }
     const guardado = await this.usuarios.save(usuario);
-    return { ...aPersona(guardado)!, rol: guardado.rol, bloqueado: guardado.bloqueado };
+    return {
+      ...aPersona(guardado)!,
+      rol: guardado.rol,
+      bloqueado: guardado.bloqueado,
+    };
+  }
+
+  /**
+   * Asignarle contraseña a otra cuenta: la salida cuando alguien la olvidó, porque el sitio
+   * no envía correos de recuperación. La propia se cambia en Mi cuenta, con la actual.
+   */
+  async asignarPassword(
+    id: number,
+    password: string,
+    solicitante: UsuarioAutenticado,
+  ): Promise<void> {
+    if (id === solicitante.id) {
+      throw new ConflictException(
+        'Tu propia contraseña se cambia en Mi cuenta',
+      );
+    }
+    const usuario = await this.usuarios.findOneBy({ id });
+    if (!usuario) {
+      throw new NotFoundException(`No existe el usuario ${id}`);
+    }
+    usuario.password = await bcrypt.hash(password, 10);
+    await this.usuarios.save(usuario);
   }
 
   async listarPropiedades() {
@@ -103,7 +166,9 @@ export class AdminService {
   }
 
   async listarReservas() {
-    const reservas = await this.reservas.find({ order: { entrada: 'DESC', id: 'DESC' } });
+    const reservas = await this.reservas.find({
+      order: { entrada: 'DESC', id: 'DESC' },
+    });
     return reservas.map((r) => ({
       id: r.id,
       entrada: r.entrada,

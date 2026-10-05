@@ -9,6 +9,7 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
 import { PropiedadDetalle, RangoOcupado, Reserva } from '../../nucleo/modelos';
 
@@ -71,6 +72,7 @@ function mensajeDelServidor(err: HttpErrorResponse): string | null {
 })
 export class ReservarComponent {
   private readonly api = inject(ApiService);
+  private readonly analitica = inject(AnaliticaService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -220,6 +222,7 @@ export class ReservarComponent {
         next: (reserva) => {
           this.enviando.set(false);
           this.confirmada.set(reserva);
+          this.analitica.evento('reserva_demo', { municipio: reserva.propiedad.municipio.nombre });
         },
         error: (err: HttpErrorResponse) => {
           this.enviando.set(false);

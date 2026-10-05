@@ -77,9 +77,21 @@ export const CARACTERISTICAS = [
 
 /** Servicios típicos por categoría (misma lógica que el catálogo original). */
 const SERVICIOS: Record<string, string[]> = {
-  Apartamentos: ['Wifi', 'Cocina', 'Televisor', 'Gimnasio', 'Aire acondicionado'],
+  Apartamentos: [
+    'Wifi',
+    'Cocina',
+    'Televisor',
+    'Gimnasio',
+    'Aire acondicionado',
+  ],
   Casas: ['Wifi', 'Cocina', 'Lavadora', 'Estacionamiento', 'Piscina'],
-  Cabañas: ['Wifi', 'Cocina', 'Estacionamiento', 'Detector de humo', 'Televisor'],
+  Cabañas: [
+    'Wifi',
+    'Cocina',
+    'Estacionamiento',
+    'Detector de humo',
+    'Televisor',
+  ],
   Fincas: ['Wifi', 'Cocina', 'Piscina', 'Jacuzzi', 'Estacionamiento'],
 };
 
@@ -88,7 +100,8 @@ export function serviciosDe(categoria: string): string[] {
 }
 
 export const NORMAS_POR_DEFECTO = {
-  normas: 'No se permite fumar dentro del alojamiento. Se aceptan mascotas avisando con anticipación.',
+  normas:
+    'No se permite fumar dentro del alojamiento. Se aceptan mascotas avisando con anticipación.',
   saludYSeguridad:
     'Detector de humo y botiquín disponibles. Limpieza profunda entre huéspedes.',
   politicaCancelacion:

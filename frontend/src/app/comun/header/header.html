@@ -40,12 +40,12 @@
         </div>
 
         <div class="usuario">
-          <span
+          <a
+            routerLink="/mi-cuenta"
             class="usuario__avatar"
-            role="img"
-            [attr.title]="sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
-            [attr.aria-label]="'Sesión de ' + sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
-          >{{ iniciales() }}</span>
+            [attr.title]="'Mi cuenta: ' + sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
+            [attr.aria-label]="'Mi cuenta: ' + sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
+          >{{ iniciales() }}</a>
           <span class="usuario__saludo">
             Hola, {{ sesion.usuario()?.nombre }} {{ sesion.usuario()?.apellido }}
           </span>

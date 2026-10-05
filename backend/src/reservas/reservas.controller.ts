@@ -28,7 +28,10 @@ export class ReservasController {
 
   @Post()
   @UseGuards(JwtGuard)
-  async crear(@Body() datos: ReservaDto, @UsuarioActual() usuario: UsuarioAutenticado) {
+  async crear(
+    @Body() datos: ReservaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
     return aReservaResponse(await this.reservas.crear(datos, usuario));
   }
 

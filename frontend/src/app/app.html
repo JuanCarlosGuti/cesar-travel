@@ -5,7 +5,12 @@
        creer que su reserva es real y viajar confiando en ella. -->
   <p class="aviso-demo" role="note">
     Sitio de demostración de
-    <a href="https://crearcodecesar.com" target="_blank" rel="noopener">Crear Code Cesar</a>:
+    <a
+      href="https://crearcodecesar.com"
+      target="_blank"
+      rel="noopener"
+      (click)="analitica.evento('clic_crear_code', { destino: 'aviso' })"
+    >Crear Code Cesar</a>:
     los alojamientos son ficticios y las reservas no son reales.
   </p>
   <router-outlet />

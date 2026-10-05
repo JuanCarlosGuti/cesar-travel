@@ -44,7 +44,11 @@ export class Propiedad {
   politicaCancelacion: string | null;
 
   /** Dueño del inmueble: quien la publicó (se toma del JWT, nunca del body). */
-  @ManyToOne(() => Usuario, { eager: true, nullable: true, onDelete: 'SET NULL' })
+  @ManyToOne(() => Usuario, {
+    eager: true,
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
   duenio: Usuario | null;
 
   @ManyToOne(() => Categoria, { eager: true })

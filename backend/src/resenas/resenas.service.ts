@@ -71,7 +71,11 @@ export class ResenasService {
       .addSelect('COUNT(resena.id)', 'cantidad')
       .where('resena.propiedadId IN (:...propiedadIds)', { propiedadIds })
       .groupBy('resena.propiedadId')
-      .getRawMany<{ propiedadId: number; promedio: string; cantidad: string }>();
+      .getRawMany<{
+        propiedadId: number;
+        promedio: string;
+        cantidad: string;
+      }>();
 
     return filas.map((fila) => ({
       propiedadId: Number(fila.propiedadId),

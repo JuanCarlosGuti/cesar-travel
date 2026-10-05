@@ -8,7 +8,8 @@
 # Dominio delvallealmar.com con HTTPS. Antes se sirvió por IP, sin host y sin
 # TLS (decisión del 20/08/2026), y por unas horas del 30/09/2026 en
 # canaguatetravel.com, que se abandonó por un conflicto de marca con un operador
-# de Valledupar y vence solo: no se vuelve a declarar aquí. Ver la sección
+# de Valledupar. Ese dominio ya estaba comprado y quedó solo para redirigir al
+# nuevo (lo hace la app, main.ts): no se sirve contenido en él. Ver la sección
 # "Dominio y HTTPS" al final antes de cambiar nada de `proxy`.
 service: cesar-travel
 image: juancarlosguti/cesar-travel
@@ -34,6 +35,11 @@ proxy:
   hosts:
     - delvallealmar.com
     - www.delvallealmar.com
+    # Solo para redirigir con 301 a delvallealmar.com (main.ts): se declaran para
+    # que kamal-proxy les pida certificado y https://canaguatetravel.com no dé
+    # error de TLS antes de llegar a la redirección.
+    - canaguatetravel.com
+    - www.canaguatetravel.com
   # Certificado de Let's Encrypt, que kamal-proxy pide solo. Con ssl, además,
   # redirige http → https.
   ssl: true
@@ -91,6 +97,10 @@ env:
     # Vida del JWT. El código cae a '8h' si falta; se declara para que el valor
     # de producción se lea en un solo sitio.
     JWT_EXPIRACION: 8h
+    # Activa la analítica de Plausible (spa.controller.ts inserta el script solo
+    # si existe). Tiene que coincidir con el sitio creado en plausible.io: si allá
+    # no existe, Plausible descarta los datos sin error.
+    PLAUSIBLE_DOMINIO: delvallealmar.com
     # CORS_ORIGENES se deja SIN definir a propósito: main.ts solo activa CORS
     # si existe, y aquí el navegador y la API son el mismo origen. Definirla
     # abriría un agujero sin ganar nada.

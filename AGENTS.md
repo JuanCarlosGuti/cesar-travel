@@ -7,7 +7,8 @@ monorepo con npm workspaces. Usuario: desarrollador con experiencia en TypeScrip
 `delvallealmar.com`. Se llamó "Cesar Travel" hasta el 30/09/2026 y ese mismo día, por unas
 horas, "Cañaguate Travel" (canaguatetravel.com): se descartó porque ya existe un operador
 turístico con ese nombre en Valledupar (RNT 177460). **No volver a usar "Cañaguate" como
-nombre**; el árbol del logo sí se quedó, como símbolo regional. El repo, los paquetes, el
+nombre**; el árbol del logo sí se quedó, como símbolo regional. canaguatetravel.com (ya
+comprado) solo redirige con 301 a delvallealmar.com (`main.ts`, `DOMINIOS_ANTERIORES`). El repo, los paquetes, el
 servicio de Kamal, la imagen, la base y las rutas siguen llamándose `cesar-travel` a
 propósito: se renombró solo lo que ve el usuario. No "completar" el renombre en los
 identificadores.
@@ -53,6 +54,23 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   tienen límite de intentos por IP (`@nestjs/throttler`).
 - El sitio es una **demo de portafolio**: los alojamientos del seed son ficticios y un aviso
   fijo bajo el header lo dice (`app.html`). No quitarlo mientras el catálogo no sea real.
+  La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp), no
+  en el aviso: el usuario no quiere nada invasivo.
+- **Datos personales (Ley 1581)**: `/legales/politica-de-datos` y `/legales/terminos` (texto
+  en sus plantillas, marcado REVISAR CON ABOGADO). El registro exige `aceptaPolitica: true` y
+  guarda `politicaAceptadaEn` y `politicaVersion` (`auth/politica.ts`): si la política
+  cambia, se sube esa versión. El servidor está en **EE. UU.** (transferencia internacional,
+  declarada en la política). `/mi-cuenta`: cambiar la contraseña y eliminar la cuenta
+  (borra sus alojamientos a mano, porque la relación es SET NULL, y lo demás cae por
+  CASCADE). Un ADMIN no se elimina a sí mismo.
+- **Analítica**: Plausible, sin cookies. Solo se carga si existe `PLAUSIBLE_DOMINIO`
+  (deploy.yml); los eventos (`nucleo/analitica.ts`) son `ver_ficha`, `reserva_demo` y
+  `clic_crear_code`, y en Plausible hay que crearlos como goals para verlos.
+- **Datos estructurados** (schema.org) por ficha y en la home, desde `SpaController`. Sin
+  `aggregateRating` ni `offers` (no hay reseñas reales ni precio), y la descripción dice que
+  el alojamiento es de demostración.
+- **Lint en CI**: backend (`lint:revisar`, sin --fix) y frontend (angular-eslint, `lint`)
+  corren antes de las pruebas; un error frena el despliegue.
 - Estilos: variables de marca en `frontend/src/styles/_tokens.scss`, se importan con
   `@use 'tokens' as *;` (hay `stylePreprocessorOptions.includePaths` configurado, así que
   funciona desde cualquier profundidad). Nunca `@import` de Sass (deprecado).
@@ -62,7 +80,8 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
 Paleta Cesar/Guajira: Cañaguate `#f0a600` (dorado, primario), Caribe `#0e7b78` (teal),
 Guajira `#c1502e` (terracota, acentos), Noche `#16283f` (navbar/footer/texto), Arena
 `#fbf2de` (fondo), Sierra `#2e6b4f`. Tipografía: Poppins para interfaz, stack serif
-(`$fontSerif`) para el nombre de la marca y los títulos. Logo: árbol de cañaguate
+(`$fontSerif`) para el nombre de la marca y los títulos. **Sobre el dorado, texto Noche**
+(`$buttonsText`), nunca blanco: blanco sobre #f0a600 mide 2,1:1 y no cumple WCAG. Logo: árbol de cañaguate
 (`comun/canaguate-mark`); los favicons (`frontend/public/favicon.svg`, `.ico` y
 `apple-touch-icon.png`) son ese mismo árbol: si cambia el logo, se regeneran.
 
@@ -113,7 +132,9 @@ seed no toca producción, que necesita su propio UPDATE o INSERT.
   reservas, usuarios y reseñas; bloquear o desbloquear cuentas, cambiar el rol y borrar
   reseñas. Editar o borrar un alojamiento y cancelar una reserva **reutilizan** los
   endpoints de siempre, que ya dejan pasar a un ADMIN. Nadie cambia su propio rol ni se
-  bloquea, y siempre queda al menos un ADMIN activo (409). Los usuarios **no se borran**,
+  bloquea, y siempre queda al menos un ADMIN activo (409). Un ADMIN puede asignarle
+  contraseña a otra cuenta (el sitio no envía correos de recuperación); la propia se cambia
+  en Mi cuenta. Los usuarios **no se borran**,
   se bloquean: borrar se llevaría reservas y reseñas y dejaría alojamientos sin dueño.
   `JwtGuard` lee al usuario de la base en cada petición (no solo el token): un bloqueo o un
   cambio de rol surte efecto de inmediato. Subir la primera cuenta a ADMIN se hace en la

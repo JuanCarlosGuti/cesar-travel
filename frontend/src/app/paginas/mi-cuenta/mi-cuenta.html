@@ -1,0 +1,74 @@
+<section class="cuenta">
+  <h1>Mi cuenta</h1>
+
+  @if (sesion.usuario(); as u) {
+    <dl class="datos">
+      <div><dt>Nombre</dt><dd>{{ u.nombre }} {{ u.apellido }}</dd></div>
+      <div><dt>Correo</dt><dd>{{ u.email }}</dd></div>
+      <div><dt>Rol</dt><dd>{{ u.rol === 'ADMIN' ? 'Administrador' : 'Usuario' }}</dd></div>
+    </dl>
+
+    <p class="nota">
+      Tus datos se tratan según la
+      <a routerLink="/legales/politica-de-datos">Política de tratamiento de datos</a>. Para
+      corregirlos escribe a <a href="mailto:admin@crearcodecesar.com">admin@crearcodecesar.com</a>.
+    </p>
+
+    <div class="bloque">
+      <h2>Cambiar contraseña</h2>
+      @if (mensajeCambio(); as m) {
+        <p [class]="m.ok ? 'exito' : 'alerta'" role="status">{{ m.texto }}</p>
+      }
+      <form class="formulario" (ngSubmit)="cambiarPassword()">
+        <label for="password-actual">Contraseña actual</label>
+        <input id="password-actual" name="actual" type="password" autocomplete="current-password"
+               [ngModel]="actual()" (ngModelChange)="actual.set($event)" />
+        <label for="password-nueva">Contraseña nueva (mínimo 8 caracteres)</label>
+        <input id="password-nueva" name="nueva" type="password" autocomplete="new-password"
+               [ngModel]="nueva()" (ngModelChange)="nueva.set($event)" />
+        <label for="password-confirmacion">Repite la contraseña nueva</label>
+        <input id="password-confirmacion" name="confirmacion" type="password" autocomplete="new-password"
+               [ngModel]="confirmacion()" (ngModelChange)="confirmacion.set($event)" />
+        <button type="submit" class="boton" [disabled]="cambiando()">
+          {{ cambiando() ? 'Guardando…' : 'Cambiar contraseña' }}
+        </button>
+      </form>
+    </div>
+
+    <div class="peligro">
+      <h2>Eliminar mi cuenta</h2>
+      @if (u.rol === 'ADMIN') {
+        <p>
+          Una cuenta de administrador no se elimina desde aquí. Primero otro administrador debe
+          quitarte el rol desde el panel de administración.
+        </p>
+      } @else {
+        <p>
+          Se borran para siempre tu cuenta, tus reservas, tus reseñas, tus mensajes y los
+          alojamientos que hayas publicado (con sus fotos y las reservas que tuvieran).
+        </p>
+
+        @if (error(); as mensaje) {
+          <p class="alerta" role="alert">{{ mensaje }}</p>
+        }
+
+        <form (ngSubmit)="eliminar()">
+          <label for="password-confirmar">Escribe tu contraseña para confirmar</label>
+          <div class="fila">
+            <input
+              id="password-confirmar"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+            />
+            <button type="submit" class="boton-peligro" [disabled]="eliminando()">
+              {{ eliminando() ? 'Eliminando…' : 'Eliminar mi cuenta' }}
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  }
+</section>

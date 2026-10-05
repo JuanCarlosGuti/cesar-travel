@@ -1,11 +1,23 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { JwtGuard } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { AuthService } from './auth.service';
-import { LoginDto, RegistroDto } from './dto/auth.dto';
+import {
+  CambiarPasswordDto,
+  EliminarCuentaDto,
+  LoginDto,
+  RegistroDto,
+} from './dto/auth.dto';
 
 const MINUTO = 60_000;
 
@@ -34,6 +46,32 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: MINUTO } })
   iniciarSesion(@Body() datos: LoginDto) {
     return this.auth.iniciarSesion(datos);
+  }
+
+  /**
+   * Eliminar la propia cuenta. POST y no DELETE porque lleva cuerpo (la contraseña), y
+   * con límite de intentos: valida una contraseña, así que también se podría forzar.
+   */
+  @Post('eliminar-cuenta')
+  @HttpCode(204)
+  @UseGuards(JwtGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: MINUTO } })
+  async eliminarCuenta(
+    @Body() datos: EliminarCuentaDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    await this.auth.eliminarCuenta(usuario, datos.password);
+  }
+
+  @Post('cambiar-password')
+  @HttpCode(204)
+  @UseGuards(JwtGuard, ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: MINUTO } })
+  async cambiarPassword(
+    @Body() datos: CambiarPasswordDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    await this.auth.cambiarPassword(usuario, datos.actual, datos.nueva);
   }
 
   /** La sesión actual, para que el frontend valide el token guardado al arrancar. */

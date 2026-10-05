@@ -1,4 +1,11 @@
-import { IsInt, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsInt,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { imagenesOrdenadas } from '../../propiedades/dto/propiedad.dto';
 import { Reserva } from '../entidades/reserva.entity';
@@ -12,12 +19,22 @@ export class ReservaDto {
   @IsInt()
   propiedadId: number;
 
-  @IsISO8601({}, { message: 'La fecha de entrada debe ser una fecha válida (yyyy-MM-dd)' })
-  @Matches(SOLO_FECHA, { message: 'La fecha de entrada debe tener el formato yyyy-MM-dd' })
+  @IsISO8601(
+    {},
+    { message: 'La fecha de entrada debe ser una fecha válida (yyyy-MM-dd)' },
+  )
+  @Matches(SOLO_FECHA, {
+    message: 'La fecha de entrada debe tener el formato yyyy-MM-dd',
+  })
   entrada: string;
 
-  @IsISO8601({}, { message: 'La fecha de salida debe ser una fecha válida (yyyy-MM-dd)' })
-  @Matches(SOLO_FECHA, { message: 'La fecha de salida debe tener el formato yyyy-MM-dd' })
+  @IsISO8601(
+    {},
+    { message: 'La fecha de salida debe ser una fecha válida (yyyy-MM-dd)' },
+  )
+  @Matches(SOLO_FECHA, {
+    message: 'La fecha de salida debe tener el formato yyyy-MM-dd',
+  })
   salida: string;
 
   @IsOptional()

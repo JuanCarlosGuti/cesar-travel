@@ -8,6 +8,7 @@ import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
 import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/modelos';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
+import { AnaliticaService } from '../../nucleo/analitica';
 import { MARCA } from '../../nucleo/titulo';
 
 const MESES = [
@@ -46,6 +47,7 @@ function fechaLarga(iso: string): string {
 })
 export class DetalleComponent {
   private readonly api = inject(ApiService);
+  private readonly analitica = inject(AnaliticaService);
   private readonly titulo = inject(Title);
   private readonly sesion = inject(SesionService);
   private readonly ruta = inject(ActivatedRoute);
@@ -131,6 +133,10 @@ export class DetalleComponent {
         next: (p) => {
           this.propiedad.set(p);
           this.titulo.setTitle(`${p.titulo} · ${MARCA}`);
+          this.analitica.evento('ver_ficha', {
+            categoria: p.categoria.titulo,
+            municipio: p.municipio.nombre,
+          });
           this.cargando.set(false);
           this.cargarOcupantesSiEsDuenio(p);
         },
@@ -252,6 +258,13 @@ export class DetalleComponent {
       return;
     }
     this.visor.set((i + 1) % this.imagenes().length);
+  }
+
+  /** Cierra solo si el clic cayó en el fondo oscuro, no en la foto ni en los botones. */
+  cerrarSiEsElFondo(evento: MouseEvent): void {
+    if (evento.target === evento.currentTarget) {
+      this.cerrarVisor();
+    }
   }
 
   @HostListener('document:keydown', ['$event'])

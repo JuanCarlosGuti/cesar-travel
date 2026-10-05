@@ -8,7 +8,12 @@ import { Municipio } from './entidades/municipio.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Categoria, Departamento, Municipio, Caracteristica]),
+    TypeOrmModule.forFeature([
+      Categoria,
+      Departamento,
+      Municipio,
+      Caracteristica,
+    ]),
   ],
   controllers: [CatalogoController],
   exports: [TypeOrmModule],

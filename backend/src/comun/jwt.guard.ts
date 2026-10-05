@@ -115,7 +115,9 @@ export class JwtOpcionalGuard implements CanActivate {
 @Injectable()
 export class AdminGuard implements CanActivate {
   canActivate(contexto: ExecutionContext): boolean {
-    const usuario = contexto.switchToHttp().getRequest<RequestConUsuario>().usuario;
+    const usuario = contexto
+      .switchToHttp()
+      .getRequest<RequestConUsuario>().usuario;
     if (usuario?.rol !== 'ADMIN') {
       throw new ForbiddenException('Solo para administradores');
     }

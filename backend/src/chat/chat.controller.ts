@@ -36,13 +36,17 @@ export class ChatController {
   constructor(private readonly chat: ChatService) {}
 
   @Post()
-  async abrir(@Body() datos: AbrirChatDto, @UsuarioActual() usuario: UsuarioAutenticado) {
+  async abrir(
+    @Body() datos: AbrirChatDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
     const conversacion = await this.chat.abrir(datos.propiedadId, usuario);
     return {
       id: conversacion.id,
       propiedadId: conversacion.propiedad.id,
       propiedadTitulo: conversacion.propiedad.titulo,
-      otroUsuario: `${conversacion.duenio.nombre} ${conversacion.duenio.apellido}`.trim(),
+      otroUsuario:
+        `${conversacion.duenio.nombre} ${conversacion.duenio.apellido}`.trim(),
     };
   }
 

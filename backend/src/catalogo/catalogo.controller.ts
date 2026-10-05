@@ -12,10 +12,12 @@ import { Municipio } from './entidades/municipio.entity';
 @Controller('api')
 export class CatalogoController {
   constructor(
-    @InjectRepository(Categoria) private readonly categorias: Repository<Categoria>,
+    @InjectRepository(Categoria)
+    private readonly categorias: Repository<Categoria>,
     @InjectRepository(Departamento)
     private readonly departamentos: Repository<Departamento>,
-    @InjectRepository(Municipio) private readonly municipios: Repository<Municipio>,
+    @InjectRepository(Municipio)
+    private readonly municipios: Repository<Municipio>,
     @InjectRepository(Caracteristica)
     private readonly caracteristicas: Repository<Caracteristica>,
   ) {}

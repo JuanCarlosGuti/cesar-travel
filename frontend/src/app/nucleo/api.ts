@@ -40,7 +40,7 @@ export class ApiService {
     apellido: string;
     email: string;
     password: string;
-    telefono?: string;
+    aceptaPolitica: boolean;
   }): Observable<Sesion> {
     return this.http.post<Sesion>('/api/auth/registro', datos);
   }
@@ -212,6 +212,15 @@ export class ApiService {
     return this.http.get<{ sinLeer: number }>('/api/chats/sin-leer');
   }
 
+  cambiarPassword(actual: string, nueva: string): Observable<void> {
+    return this.http.post<void>('/api/auth/cambiar-password', { actual, nueva });
+  }
+
+  /** Derecho de supresión: borra la cuenta del usuario en sesión (pide su contraseña). */
+  eliminarCuenta(password: string): Observable<void> {
+    return this.http.post<void>('/api/auth/eliminar-cuenta', { password });
+  }
+
   // Administración (solo ADMIN; el backend responde 403 al resto) ----------
   // Borrar un alojamiento o cancelar una reserva usan eliminarPropiedad y
   // cancelarReserva: esos endpoints ya aceptan a un ADMIN.
@@ -229,6 +238,10 @@ export class ApiService {
     cambio: { rol?: 'USER' | 'ADMIN'; bloqueado?: boolean },
   ): Observable<AdminUsuario> {
     return this.http.patch<AdminUsuario>(`/api/admin/usuarios/${id}`, cambio);
+  }
+
+  adminAsignarPassword(id: number, password: string): Observable<void> {
+    return this.http.patch<void>(`/api/admin/usuarios/${id}/password`, { password });
   }
 
   adminPropiedades(): Observable<AdminPropiedad[]> {

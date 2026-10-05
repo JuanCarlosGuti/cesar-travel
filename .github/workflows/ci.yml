@@ -23,11 +23,15 @@ jobs:
       # backend/package.json tiene `rootDir: src` y `testRegex: .*\.spec\.ts$`,
       # y en el repo no hay ni un solo archivo `.spec.ts` — jest sale con
       # codigo 1 por "no tests found". La unica suite real es
-      # backend/test/reglas-negocio.e2e-spec.ts: seis pruebas contra la API
+      # backend/test/reglas-negocio.e2e-spec.ts: pruebas contra la API
       # levantada de verdad, con SQLite en memoria, sin servicios externos.
       # Prueba solapamiento de reservas, quien puede resenar y quien puede ver
       # la identidad de los huespedes: exactamente lo que debe frenar un
       # despliegue. El dia que existan pruebas unitarias, se agrega otro paso.
+      # Lint sin --fix: en CI se revisa, no se corrige. Va antes de las pruebas porque
+      # tarda segundos y un error de tipos inseguro conviene verlo primero.
+      - name: lint (backend)
+        run: npm run lint:revisar -w backend
       - name: npm run test:e2e (reglas de negocio)
         run: npm run test:e2e -w backend
 
@@ -46,6 +50,8 @@ jobs:
       # banderas son obligatorias, no una preferencia. Se llama al workspace
       # directamente porque reenviar argumentos a través de dos `npm run`
       # anidados no es fiable.
+      - name: lint (frontend, angular-eslint)
+        run: npm run lint -w frontend
       - name: ng test
         run: npm run test -w frontend -- --watch=false --browsers=ChromeHeadless
       # Construir aquí, aparte del docker build, hace que un error de

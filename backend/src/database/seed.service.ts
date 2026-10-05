@@ -55,11 +55,14 @@ export class SeedService implements OnApplicationBootstrap {
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
     @InjectRepository(Departamento)
     private readonly departamentos: Repository<Departamento>,
-    @InjectRepository(Municipio) private readonly municipios: Repository<Municipio>,
-    @InjectRepository(Categoria) private readonly categorias: Repository<Categoria>,
+    @InjectRepository(Municipio)
+    private readonly municipios: Repository<Municipio>,
+    @InjectRepository(Categoria)
+    private readonly categorias: Repository<Categoria>,
     @InjectRepository(Caracteristica)
     private readonly caracteristicas: Repository<Caracteristica>,
-    @InjectRepository(Propiedad) private readonly propiedades: Repository<Propiedad>,
+    @InjectRepository(Propiedad)
+    private readonly propiedades: Repository<Propiedad>,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -120,7 +123,9 @@ export class SeedService implements OnApplicationBootstrap {
   /** Catálogo de demostración: solo si todavía no hay propiedades publicadas. */
   async sembrarCatalogo(): Promise<void> {
     if ((await this.propiedades.count()) > 0) {
-      this.logger.log('Ya hay propiedades publicadas: se omite el catálogo de demostración.');
+      this.logger.log(
+        'Ya hay propiedades publicadas: se omite el catálogo de demostración.',
+      );
       return;
     }
 
@@ -143,7 +148,9 @@ export class SeedService implements OnApplicationBootstrap {
     const buscarCategoria = (titulo: string): Categoria => {
       const encontrada = categorias.find((c) => c.titulo === titulo);
       if (!encontrada) {
-        throw new Error(`Dato de demo inconsistente: no existe la categoría "${titulo}"`);
+        throw new Error(
+          `Dato de demo inconsistente: no existe la categoría "${titulo}"`,
+        );
       }
       return encontrada;
     };
@@ -151,7 +158,9 @@ export class SeedService implements OnApplicationBootstrap {
     const buscarCaracteristica = (nombre: string): Caracteristica => {
       const encontrada = caracteristicas.find((c) => c.nombre === nombre);
       if (!encontrada) {
-        throw new Error(`Dato de demo inconsistente: no existe el servicio "${nombre}"`);
+        throw new Error(
+          `Dato de demo inconsistente: no existe el servicio "${nombre}"`,
+        );
       }
       return encontrada;
     };

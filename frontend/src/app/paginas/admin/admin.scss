@@ -236,3 +236,41 @@ tr.bloqueado td {
   color: rgba($Dark, 0.6);
   padding: 28px;
 }
+
+.exito {
+  background: rgba($colorSupport, 0.12);
+  border-left: 4px solid $colorSupport;
+  color: $colorSupport;
+  padding: 12px 14px;
+  border-radius: 6px;
+  margin: 0 0 18px;
+  font-size: 0.92rem;
+}
+
+.fila-formulario td {
+  background: rgba($colorPpal, 0.06);
+}
+
+.asignar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    font-weight: 600;
+    margin-right: 4px;
+  }
+
+  input {
+    padding: 7px 10px;
+    border: 1px solid rgba($Dark, 0.25);
+    border-radius: 5px;
+    font: inherit;
+    min-width: 220px;
+  }
+
+  .boton {
+    margin-left: 0;
+  }
+}

@@ -126,6 +126,25 @@
         </div>
       </div>
 
+      <div class="campo campo--casilla">
+        <label class="casilla">
+          <input
+            type="checkbox"
+            formControlName="aceptaPolitica"
+            [attr.aria-invalid]="formulario.controls.aceptaPolitica.touched && formulario.controls.aceptaPolitica.invalid"
+            [attr.aria-describedby]="formulario.controls.aceptaPolitica.touched && formulario.controls.aceptaPolitica.invalid ? 'error-politica' : null"
+          />
+          <span>
+            Acepto la
+            <a routerLink="/legales/politica-de-datos" target="_blank" rel="noopener">Política de tratamiento de datos</a>
+            y los <a routerLink="/legales/terminos" target="_blank" rel="noopener">Términos y condiciones</a>.
+          </span>
+        </label>
+        @if (formulario.controls.aceptaPolitica.touched && formulario.controls.aceptaPolitica.invalid) {
+          <p class="campo__error" id="error-politica">Debes aceptar la política para crear tu cuenta.</p>
+        }
+      </div>
+
       <button type="submit" class="enviar buttonEffect" [disabled]="enviando()">
         {{ enviando() ? 'Creando cuenta…' : 'Crear cuenta' }}
       </button>
