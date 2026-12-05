@@ -76,6 +76,11 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   el alojamiento es de demostración.
 - **Lint en CI**: backend (`lint:revisar`, sin --fix) y frontend (angular-eslint, `lint`)
   corren antes de las pruebas; un error frena el despliegue.
+- **Pruebas**: la suite que importa es `backend/test/reglas-negocio.e2e-spec.ts`
+  (`npm run test:e2e -w backend`): levanta la API con SQLite en memoria y cubre reservas,
+  reseñas, ocupantes, chat, eliminación de cuenta y el panel admin. Una regla de negocio nueva
+  lleva su caso ahí. `npm test` (raíz o backend) no sirve: busca `.spec.ts` en
+  `backend/src` y no hay ninguno. El frontend solo tiene `app.spec.ts` (Karma).
 - Estilos: variables de marca en `frontend/src/styles/_tokens.scss`, se importan con
   `@use 'tokens' as *;` (hay `stylePreprocessorOptions.includePaths` configurado, así que
   funciona desde cualquier profundidad). Nunca `@import` de Sass (deprecado).
@@ -145,7 +150,10 @@ seed no toca producción, que necesita su propio UPDATE o INSERT.
   cambio de rol surte efecto de inmediato. Subir la primera cuenta a ADMIN se hace en la
   base; las siguientes, desde el panel.
 - **Chat**: una conversación por (propiedad, huésped); el dueño se resuelve desde la
-  propiedad. Todos los endpoints validan participación (403 a terceros). El frontend
+  propiedad. Todos los endpoints validan participación (403 a terceros). La conversación
+  **nace con el primer mensaje** (`POST /api/chats` con `propiedadId` y `cuerpo`); la ficha
+  pregunta antes con `GET /api/chats/propiedad/:id` si ya existe. Antes se creaba al abrir
+  la pantalla y dejaba hilos vacíos; la bandeja omite los que quedaron. El frontend
   actualiza por sondeo (hilo ~4 s, contador del header ~20 s), no WebSocket.
 
 ## Secretos
@@ -157,8 +165,8 @@ vez por la contraseña del anfitrión de demostración, que estaba escrita en
 - En desarrollo, `backend/.env` (ignorado por git; hay un `.env.example` versionado con
   los nombres y valores de ejemplo). Lo carga `import 'dotenv/config'` como primera línea
   de `main.ts`, antes de que cualquier módulo lea `process.env`.
-- En producción las inyecta la plataforma: `DATABASE_URL`, `JWT_SECRET` y
-  `SEED_ADMIN_PASSWORD`. Sin `JWT_SECRET` la app no arranca (caería al secreto de
+- En producción las inyecta Kamal desde los secretos del repositorio en GitHub:
+  `DATABASE_URL`, `JWT_SECRET` y `SEED_ADMIN_PASSWORD`. Sin `JWT_SECRET` la app no arranca (caería al secreto de
   desarrollo, que es público); sin `SEED_ADMIN_PASSWORD`, el seed de una base vacía falla
   en vez de inventar una contraseña de ADMIN y escribirla en los logs.
 - La cuenta sembrada `anfitrion@delvallealmar.com` (`ADMIN_INICIAL`) nace **ADMIN** para
@@ -171,6 +179,12 @@ vez por la contraseña del anfitrión de demostración, que estaba escrita en
 ## Convenciones
 
 - Código y comentarios en español; comentar el porqué, no el qué.
+- En los textos que ve el usuario (interfaz y mensajes de la API): **"alojamiento"**, no
+  "propiedad", y **"anfitrión"**, no "dueño". En el código siguen `propiedad` y `duenio`.
+  Los textos legales se dejan como están hasta la revisión del abogado.
+- Listas alfabéticas (departamentos, municipios, categorías, servicios) se ordenan en Node
+  con `Intl.Collator('es')` (`catalogo.controller.ts`), no con ORDER BY: el Postgres de
+  producción ordena por bytes y ponía "Córdoba" después de "Cundinamarca".
 - Nombres de archivo sin sufijo `.component`; clases con sufijo `Component`.
 - Validación de entrada con class-validator en DTOs; el `ValidationPipe` global rechaza
   campos no declarados (`forbidNonWhitelisted`), así que el cliente no debe mandar extras.
@@ -183,7 +197,12 @@ es un despliegue a producción.
 
 - Dominio **https://delvallealmar.com**, más `www`, que la app redirige con 301 al raíz
   (`main.ts`; `--canonical-host` no es clave de deploy.yml). kamal-proxy emite el
-  certificado de Let's Encrypt.
+  certificado de Let's Encrypt. `canaguatetravel.com` y su `www` también están en `hosts:`,
+  solo para tener certificado y redirigir. Como el servicio declara `hosts:`, ya no es el
+  destino por omisión de kamal-proxy: la IP sola responde 404.
+- Pendiente: el contenedor no tiene límite de memoria (`options: memory`); medir antes el
+  arranque, que con `synchronize` y el seed pide más que el reposo. `deploy_timeout: 300`
+  tampoco se ha ajustado: la idea es unas tres veces el arranque real.
 - DNS en Cloudflare con la nube **gris** (solo DNS): con la naranja el certificado no se
   emite. Un nombre nuevo en `hosts:` se despliega solo después de que resuelva a la IP.
 - `forward_headers: false` va siempre explícito (su valor por omisión cambia con `ssl`), y
@@ -192,6 +211,7 @@ es un despliegue a producción.
   tocar la configuración de las demás.
 - Secretos en GitHub: `SSH_PRIVATE_KEY`, `DATABASE_URL`, `JWT_SECRET`, `SEED_ADMIN_PASSWORD`.
 
-`render.yaml` es de la etapa anterior (Render + Neon). Build y start siempre desde la raíz del
-monorepo (workspaces: instalar por subcarpeta rompe la resolución de módulos). Node >= 24.15.0
-(la CLI de Angular rechaza versiones menores).
+`render.yaml` es de la etapa anterior (Render + Neon, hasta el 21/08/2026); se borra cuando
+se confirme que el servicio de Render y la base de Neon están dados de baja. Build y start
+siempre desde la raíz del monorepo (workspaces: instalar por subcarpeta rompe la resolución
+de módulos). Node >= 24.15.0 (la CLI de Angular rechaza versiones menores).

@@ -111,8 +111,9 @@ env:
     # Firma de los JWT. Cambiarlo invalida las sesiones vivas.
     - JWT_SECRET
     # Contraseña real del admin que crea el seed en el primer arranque. Si no
-    # está definida, el seed genera una al azar y la escribe en el log — que es
-    # justo lo que no queremos en un servidor compartido.
+    # está definida y la base está vacía, el arranque falla a propósito
+    # (seed.service.ts): antes se generaba una al azar y se escribía en el log,
+    # que es justo lo que no queremos en un servidor compartido.
     - SEED_ADMIN_PASSWORD
 
 # ---------------------------------------------------------------------------
@@ -120,8 +121,10 @@ env:
 # ---------------------------------------------------------------------------
 #
 # DNS en Cloudflare, SOLO DNS (nube gris):
-#   A  delvallealmar.com      → 159.195.235.225
-#   A  www.delvallealmar.com  → 159.195.235.225
+#   A  delvallealmar.com          → 159.195.235.225
+#   A  www.delvallealmar.com      → 159.195.235.225
+#   A  canaguatetravel.com        → 159.195.235.225  (solo redirige)
+#   A  www.canaguatetravel.com    → 159.195.235.225  (solo redirige)
 # Con la nube naranja (proxy de Cloudflare), el desafío de Let's Encrypt no
 # llega a kamal-proxy y el certificado no se emite.
 #

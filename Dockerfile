@@ -6,8 +6,8 @@
 # razón que ya estaba escrita en render.yaml, y sigue valiendo aquí.
 #
 # El resultado es UNA sola imagen: NestJS sirve el build de Angular desde
-# backend/public (ServeStaticModule), así que no hay dos contenedores ni dos
-# dominios ni CORS. Es el proyecto más simple de los cuatro del servidor.
+# backend/public (useStaticAssets para los archivos, SpaController para el
+# index.html), así que no hay dos contenedores ni dos dominios ni CORS.
 
 FROM node:24-bookworm-slim AS build
 WORKDIR /app

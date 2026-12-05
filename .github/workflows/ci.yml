@@ -21,13 +21,14 @@ jobs:
       - run: npm ci
       # Se corre la suite e2e y NO `npm test`. Motivo: el `jest` de
       # backend/package.json tiene `rootDir: src` y `testRegex: .*\.spec\.ts$`,
-      # y en el repo no hay ni un solo archivo `.spec.ts` — jest sale con
+      # y en backend/src no hay ni un solo archivo `.spec.ts` — jest sale con
       # codigo 1 por "no tests found". La unica suite real es
       # backend/test/reglas-negocio.e2e-spec.ts: pruebas contra la API
       # levantada de verdad, con SQLite en memoria, sin servicios externos.
-      # Prueba solapamiento de reservas, quien puede resenar y quien puede ver
-      # la identidad de los huespedes: exactamente lo que debe frenar un
-      # despliegue. El dia que existan pruebas unitarias, se agrega otro paso.
+      # Prueba solapamiento y limites de reservas, quien puede resenar, quien
+      # puede ver la identidad de los huespedes, la eliminacion de cuenta y el
+      # panel admin: exactamente lo que debe frenar un despliegue. El dia que
+      # existan pruebas unitarias, se agrega otro paso.
       # Lint sin --fix: en CI se revisa, no se corrige. Va antes de las pruebas porque
       # tarda segundos y un error de tipos inseguro conviene verlo primero.
       - name: lint (backend)
