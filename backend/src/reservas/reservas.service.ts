@@ -60,7 +60,7 @@ export class ReservasService {
 
     const propiedad = await this.propiedades.buscarPorId(datos.propiedadId);
     if (propiedad.duenio?.id === huesped.id) {
-      throw new ForbiddenException('No puedes reservar tu propia propiedad');
+      throw new ForbiddenException('No puedes reservar tu propio alojamiento');
     }
 
     const futuras = await this.reservas.count({
@@ -72,7 +72,7 @@ export class ReservasService {
     });
     if (futuras >= MAX_FUTURAS_POR_PROPIEDAD) {
       throw new ConflictException(
-        `Ya tienes ${futuras} reservas por venir en esta propiedad. Cancela una para hacer otra.`,
+        `Ya tienes ${futuras} reservas por venir en este alojamiento. Cancela una para hacer otra.`,
       );
     }
 
@@ -82,7 +82,7 @@ export class ReservasService {
     // volumen de reservas concurrentes lo justifique.
     if (await this.haySolapamiento(propiedad.id, datos.entrada, datos.salida)) {
       throw new ConflictException(
-        'Esas fechas ya están reservadas para esta propiedad',
+        'Esas fechas ya están reservadas para este alojamiento',
       );
     }
 
@@ -113,7 +113,7 @@ export class ReservasService {
     const esDuenio = propiedad.duenio?.id === solicitante.id;
     if (!esDuenio && solicitante.rol !== 'ADMIN') {
       throw new ForbiddenException(
-        'Solo el dueño puede ver quién reservó esta propiedad',
+        'Solo el anfitrión puede ver quién reservó este alojamiento',
       );
     }
     return this.reservas.find({

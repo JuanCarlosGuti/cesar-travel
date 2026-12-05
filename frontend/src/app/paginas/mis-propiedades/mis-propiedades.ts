@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { ApiService } from '../../nucleo/api';
 import { PropiedadResumen } from '../../nucleo/modelos';
+import { UbicacionPipe } from '../../nucleo/ubicacion';
 import { SesionService } from '../../nucleo/sesion';
 
 const POR_PAGINA = 8;
@@ -22,7 +23,7 @@ function mensajeDeError(respuesta: HttpErrorResponse): string {
 
 @Component({
   selector: 'app-mis-propiedades',
-  imports: [RouterLink, PaginadorComponent],
+  imports: [RouterLink, PaginadorComponent, UbicacionPipe],
   templateUrl: './mis-propiedades.html',
   styleUrl: './mis-propiedades.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

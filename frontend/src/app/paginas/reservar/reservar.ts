@@ -7,10 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
+import { SesionService } from '../../nucleo/sesion';
 import { PropiedadDetalle, RangoOcupado, Reserva } from '../../nucleo/modelos';
 
 const MESES = [
@@ -74,6 +75,8 @@ export class ReservarComponent {
   private readonly api = inject(ApiService);
   private readonly analitica = inject(AnaliticaService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly sesion = inject(SesionService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly propiedad = signal<PropiedadDetalle | null>(null);
@@ -153,7 +156,7 @@ export class ReservarComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.errorCarga.set('La propiedad que buscas no existe.');
+        this.errorCarga.set('El alojamiento que buscas no existe.');
       }
     });
   }
@@ -165,12 +168,18 @@ export class ReservarComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (p) => {
+          // El dueño no puede reservar lo suyo (el backend responde 403). Si llega por la
+          // URL directa, vuelve a la ficha en vez de llenar un formulario que va a fallar.
+          if (this.sesion.usuario()?.id === p.duenioId) {
+            this.router.navigate(['/propiedades', p.id], { replaceUrl: true });
+            return;
+          }
           this.propiedad.set(p);
           this.cargando.set(false);
         },
         error: () => {
           this.cargando.set(false);
-          this.errorCarga.set('No pudimos cargar esta propiedad.');
+          this.errorCarga.set('No pudimos cargar este alojamiento.');
         },
       });
 

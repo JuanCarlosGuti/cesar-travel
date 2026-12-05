@@ -17,7 +17,7 @@
   } @else if (vacio()) {
     <div class="vacio">
       <h2>Todavía no tienes reservas</h2>
-      <p>Cuando reserves un alojamiento vas a verlo acá, con sus fechas y su check in.</p>
+      <p>Cuando reserves un alojamiento vas a verlo acá, con sus fechas de entrada y salida.</p>
       <a class="boton-ppal" routerLink="/">Buscar alojamientos</a>
     </div>
   } @else {
@@ -36,21 +36,19 @@
             <p class="categoria">{{ reserva.propiedad.categoria }}</p>
             <h2 class="titulo">{{ reserva.propiedad.titulo }}</h2>
             <p class="ubicacion">
-              {{ reserva.propiedad.direccion }} ·
-              {{ reserva.propiedad.municipio.nombre }},
-              {{ reserva.propiedad.municipio.departamento }}
+              {{ reserva.propiedad | ubicacion }}
             </p>
 
             <dl class="fechas">
               <div>
-                <dt>Check in</dt>
+                <dt>Entrada</dt>
                 <dd>{{ fecha(reserva.entrada) }}</dd>
                 @if (reserva.horaLlegada) {
                   <dd class="hora">Llegada a las {{ reserva.horaLlegada }}</dd>
                 }
               </div>
               <div>
-                <dt>Check out</dt>
+                <dt>Salida</dt>
                 <dd>{{ fecha(reserva.salida) }}</dd>
               </div>
             </dl>

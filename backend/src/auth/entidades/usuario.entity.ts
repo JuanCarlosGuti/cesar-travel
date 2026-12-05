@@ -20,11 +20,6 @@ export class Usuario {
   @Column()
   password: string;
 
-  /** Celular colombiano (3XXXXXXXXX), opcional. Solo lo ve el propio usuario:
-   * el contacto con el dueño de un inmueble va por el chat interno. */
-  @Column({ type: 'varchar', nullable: true })
-  telefono: string | null;
-
   @Column({ default: 'USER' })
   rol: RolUsuario;
 

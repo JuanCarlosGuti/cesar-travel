@@ -29,7 +29,7 @@ export class AuthService {
   async registrar(datos: RegistroDto): Promise<SesionResponse> {
     const email = datos.email.trim().toLowerCase();
     if (await this.usuarios.findOneBy({ email })) {
-      throw new ConflictException('Ya existe una cuenta con ese email');
+      throw new ConflictException('Ya existe una cuenta con ese correo');
     }
 
     const usuario = await this.usuarios.save(
@@ -38,8 +38,6 @@ export class AuthService {
         apellido: datos.apellido.trim(),
         email,
         password: await bcrypt.hash(datos.password, 10),
-        // Vacío se guarda como null: "sin teléfono" tiene una sola representación.
-        telefono: datos.telefono?.trim() || null,
         rol: 'USER',
         politicaAceptadaEn: new Date(),
         politicaVersion: POLITICA_VERSION,
@@ -56,7 +54,7 @@ export class AuthService {
     // Mismo mensaje para email inexistente y contraseña incorrecta: no se le confirma
     // a un atacante qué emails están registrados.
     if (!usuario || !(await bcrypt.compare(datos.password, usuario.password))) {
-      throw new UnauthorizedException('Email o contraseña incorrectos');
+      throw new UnauthorizedException('Correo o contraseña incorrectos');
     }
     // Después de validar la contraseña: a quien no la sabe no se le confirma que la cuenta existe.
     if (usuario.bloqueado) {

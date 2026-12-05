@@ -3,9 +3,7 @@ import {
   IsBoolean,
   IsEmail,
   IsNotEmpty,
-  IsOptional,
   IsString,
-  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -21,7 +19,7 @@ export class RegistroDto {
   @MaxLength(60)
   apellido: string;
 
-  @IsEmail({}, { message: 'Ingresa un email válido' })
+  @IsEmail({}, { message: 'Ingresa un correo válido' })
   @MaxLength(120)
   email: string;
 
@@ -41,16 +39,13 @@ export class RegistroDto {
   })
   aceptaPolitica: boolean;
 
-  /** Opcional: sin @IsNotEmpty, y @Matches no valida cuando el valor es nulo. */
-  @IsOptional()
-  @Matches(/^3\d{9}$/, {
-    message: 'El celular debe ser colombiano: 10 dígitos empezando por 3',
-  })
-  telefono?: string;
+  // Sin teléfono a propósito: el registro dejó de pedirlo el 30/09/2026 (no se usaba, el
+  // contacto va por el chat) y la política de datos no lo declara. Si alguien lo manda,
+  // forbidNonWhitelisted lo rechaza.
 }
 
 export class LoginDto {
-  @IsEmail({}, { message: 'Ingresa un email válido' })
+  @IsEmail({}, { message: 'Ingresa un correo válido' })
   email: string;
 
   @IsNotEmpty({ message: 'La contraseña es obligatoria' })

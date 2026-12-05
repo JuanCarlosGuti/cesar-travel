@@ -46,6 +46,8 @@ export class BuscadorComponent {
   readonly compacto = input(false);
 
   protected readonly municipios = signal<Municipio[]>([]);
+  /** Mientras llega la lista, la lista vacía no significa "no hay destinos". */
+  protected readonly cargandoMunicipios = signal(true);
   protected readonly municipioId = signal<number | null>(null);
   protected readonly desde = signal<string | null>(null);
   protected readonly hasta = signal<string | null>(null);
@@ -54,9 +56,12 @@ export class BuscadorComponent {
   protected readonly minSalida = computed(() => this.desde() ?? this.hoy);
 
   /** Con la lista vacía no hay "todos" que ofrecer: se dice qué pasa. */
-  protected readonly opcionTodos = computed(() =>
-    this.municipios().length > 0 ? 'Todos los destinos' : 'Todavía no hay destinos publicados',
-  );
+  protected readonly opcionTodos = computed(() => {
+    if (this.municipios().length > 0) {
+      return 'Todos los destinos';
+    }
+    return this.cargandoMunicipios() ? 'Cargando destinos…' : 'Todavía no hay destinos publicados';
+  });
 
   constructor() {
     // Los inputs pueden llegar después (queryParams asíncronos): se sincronizan.
@@ -70,8 +75,14 @@ export class BuscadorComponent {
       .municipios({ conPropiedades: true })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (lista) => this.municipios.set(lista),
-        error: () => this.municipios.set([]),
+        next: (lista) => {
+          this.municipios.set(lista);
+          this.cargandoMunicipios.set(false);
+        },
+        error: () => {
+          this.municipios.set([]);
+          this.cargandoMunicipios.set(false);
+        },
       });
   }
 

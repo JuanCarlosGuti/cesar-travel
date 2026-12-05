@@ -1,7 +1,7 @@
 <section class="mis-propiedades">
   <header class="encabezado">
     <div>
-      <h1>Mis propiedades</h1>
+      <h1>Mis alojamientos</h1>
       <p>Administra los alojamientos que publicaste.</p>
     </div>
     <a class="boton-ppal" routerLink="/publicar">Publicar propiedad</a>
@@ -19,7 +19,7 @@
     </div>
   } @else if (vacio()) {
     <div class="vacio">
-      <h2>Todavía no publicaste ninguna propiedad</h2>
+      <h2>Todavía no publicaste ningún alojamiento</h2>
       <p>Comparte tu casa, finca o cabaña con quienes visitan el Cesar y La Guajira.</p>
       <a class="boton-ppal" routerLink="/publicar">Publicar mi primera propiedad</a>
     </div>
@@ -39,11 +39,10 @@
             <p class="categoria">{{ propiedad.categoria.titulo }}</p>
             <h2 class="titulo">{{ propiedad.titulo }}</h2>
             <p class="ubicacion">
-              {{ propiedad.direccion }} · {{ propiedad.municipio.nombre }},
-              {{ propiedad.municipio.departamento }}
+              {{ propiedad | ubicacion }}
             </p>
             <p class="detalles">
-              {{ propiedad.habitaciones }} hab. · {{ propiedad.banos }} baños
+              {{ propiedad.habitaciones }} hab. · {{ propiedad.banos }} {{ propiedad.banos === 1 ? 'baño' : 'baños' }}
             </p>
 
             <div class="acciones">

@@ -15,17 +15,29 @@ import { JwtGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { ChatService } from './chat.service';
-
-class AbrirChatDto {
-  @Type(() => Number)
-  @IsInt()
-  propiedadId: number;
-}
+import { Conversacion } from './entidades/conversacion.entity';
 
 class MensajeDto {
   @IsNotEmpty({ message: 'El mensaje no puede estar vacío' })
   @MaxLength(1000)
   cuerpo: string;
+}
+
+/** Primer mensaje al anfitrión de un alojamiento: la conversación nace con él. */
+class IniciarChatDto extends MensajeDto {
+  @Type(() => Number)
+  @IsInt()
+  propiedadId: number;
+}
+
+function resumen(conversacion: Conversacion) {
+  return {
+    id: conversacion.id,
+    propiedadId: conversacion.propiedad.id,
+    propiedadTitulo: conversacion.propiedad.titulo,
+    otroUsuario:
+      `${conversacion.duenio.nombre} ${conversacion.duenio.apellido}`.trim(),
+  };
 }
 
 /** Todo el chat exige sesión y valida participación en cada operación. */
@@ -36,18 +48,26 @@ export class ChatController {
   constructor(private readonly chat: ChatService) {}
 
   @Post()
-  async abrir(
-    @Body() datos: AbrirChatDto,
+  async iniciar(
+    @Body() datos: IniciarChatDto,
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
-    const conversacion = await this.chat.abrir(datos.propiedadId, usuario);
-    return {
-      id: conversacion.id,
-      propiedadId: conversacion.propiedad.id,
-      propiedadTitulo: conversacion.propiedad.titulo,
-      otroUsuario:
-        `${conversacion.duenio.nombre} ${conversacion.duenio.apellido}`.trim(),
-    };
+    return resumen(
+      await this.chat.iniciar(datos.propiedadId, datos.cuerpo, usuario),
+    );
+  }
+
+  /** La conversación con el anfitrión de ese alojamiento, o `null` si todavía no hay. */
+  @Get('propiedad/:propiedadId')
+  async dePropiedad(
+    @Param('propiedadId', ParseIntPipe) propiedadId: number,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    const conversacion = await this.chat.buscarPorPropiedad(
+      propiedadId,
+      usuario,
+    );
+    return conversacion ? resumen(conversacion) : null;
   }
 
   @Get()

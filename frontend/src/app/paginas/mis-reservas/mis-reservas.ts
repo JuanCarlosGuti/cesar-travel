@@ -7,6 +7,7 @@ import { forkJoin } from 'rxjs';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { ApiService } from '../../nucleo/api';
 import { Reserva } from '../../nucleo/modelos';
+import { UbicacionPipe } from '../../nucleo/ubicacion';
 
 const MESES = [
   'enero',
@@ -62,7 +63,7 @@ function hoyIso(): string {
 
 @Component({
   selector: 'app-mis-reservas',
-  imports: [RouterLink, ReactiveFormsModule, EstrellasComponent],
+  imports: [RouterLink, ReactiveFormsModule, EstrellasComponent, UbicacionPipe],
   templateUrl: './mis-reservas.html',
   styleUrl: './mis-reservas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -3,6 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -82,6 +85,8 @@ export class PublicarComponent {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly caracteristicas = signal<Caracteristica[]>([]);
@@ -336,10 +341,26 @@ export class PublicarComponent {
 
   // Guardado -----------------------------------------------------------------
 
+  /** Lleva la vista al primer error y el foco a su campo (o al primero de su grupo). */
+  private irAlPrimerError(): void {
+    const error = this.host.nativeElement.querySelector('.error-campo');
+    if (!error) {
+      return;
+    }
+    error
+      .closest('label, fieldset')
+      ?.querySelector<HTMLElement>('input, select, textarea')
+      ?.focus({ preventScroll: true });
+    error.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
   protected guardar(): void {
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       this.error.set('Revisa los campos marcados antes de guardar.');
+      // Los mensajes aparecen en el próximo render; sin esto, uno como "Elige al menos
+      // un servicio" quedaba fuera de la vista y el botón parecía no hacer nada.
+      afterNextRender(() => this.irAlPrimerError(), { injector: this.injector });
       return;
     }
 

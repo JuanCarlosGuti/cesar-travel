@@ -53,7 +53,7 @@ export const rutas: Routes = [
   },
   {
     path: 'mis-propiedades',
-    title: 'Mis propiedades',
+    title: 'Mis alojamientos',
     canActivate: [sesionGuard],
     loadComponent: () =>
       import('./paginas/mis-propiedades/mis-propiedades').then(

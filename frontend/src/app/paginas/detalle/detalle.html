@@ -1,7 +1,7 @@
 @if (cargando()) {
   <div class="estado">
     <div class="spinner" aria-hidden="true"></div>
-    <p>Cargando la propiedad…</p>
+    <p>Cargando el alojamiento…</p>
   </div>
 } @else if (error()) {
   <div class="estado estado--error">
@@ -64,7 +64,9 @@
       </svg>
       <p>
         <strong>{{ p.municipio.nombre }}, {{ p.municipio.departamento }}</strong>
-        <span class="ubicacion__direccion">{{ p.direccion }}</span>
+        @if (direccion()) {
+          <span class="ubicacion__direccion">{{ direccion() }}</span>
+        }
       </p>
       <ul class="ubicacion__datos">
         <li>{{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }}</li>
@@ -76,7 +78,12 @@
     @if (imagenes().length) {
       <section class="galeria" aria-label="Galería de imágenes">
         @if (imagenPrincipal(); as principal) {
-          <button type="button" class="galeria__principal" (click)="abrirVisor(0)">
+          <button
+            type="button"
+            class="galeria__principal"
+            (click)="abrirVisor(0)"
+            [attr.aria-label]="'Ver foto 1 de ' + imagenes().length"
+          >
             <img [src]="principal.url" [alt]="principal.titulo || p.titulo" fetchpriority="high" />
           </button>
         }
@@ -84,7 +91,13 @@
         @if (imagenesSecundarias().length) {
           <div class="galeria__grilla">
             @for (img of imagenesSecundarias(); track img.id; let i = $index) {
-              <button type="button" class="galeria__celda" (click)="abrirVisor(i + 1)">
+              <!-- Sin aria-label, los cinco botones se anunciaban igual (el título del alojamiento). -->
+              <button
+                type="button"
+                class="galeria__celda"
+                (click)="abrirVisor(i + 1)"
+                [attr.aria-label]="'Ver foto ' + (i + 2) + ' de ' + imagenes().length"
+              >
                 <img [src]="img.url" [alt]="img.titulo || p.titulo" loading="lazy" />
                 @if (i === 3 && imagenes().length > 5) {
                   <span class="galeria__mas">+{{ imagenes().length - 5 }}</span>
@@ -101,9 +114,40 @@
       <h2>Sobre este alojamiento</h2>
       <p class="descripcion">{{ p.descripcion }}</p>
 
-      <!-- Contacto con el dueño -->
+      <!-- Contacto con el anfitrión -->
       @if (!esDuenio()) {
-        @if (autenticado()) {
+        @if (autenticado() && redactando()) {
+          <div class="redactar">
+            <label for="primer-mensaje">Tu mensaje para el anfitrión</label>
+            <textarea
+              #campoMensaje
+              id="primer-mensaje"
+              name="primerMensaje"
+              rows="4"
+              maxlength="1000"
+              placeholder="Cuéntale qué fechas te interesan o qué quieres saber"
+              [value]="primerMensaje()"
+              (input)="primerMensaje.set(campoMensaje.value)"
+              [attr.aria-describedby]="errorMensaje() ? 'error-mensaje' : null"
+            ></textarea>
+            @if (errorMensaje(); as error) {
+              <p class="redactar__error" id="error-mensaje" role="alert">{{ error }}</p>
+            }
+            <div class="redactar__acciones">
+              <button
+                type="button"
+                class="boton boton--teal"
+                (click)="enviarPrimerMensaje()"
+                [disabled]="!primerMensaje().trim() || enviandoMensaje()"
+              >
+                {{ enviandoMensaje() ? 'Enviando…' : 'Enviar' }}
+              </button>
+              <button type="button" class="boton boton--fantasma" (click)="cancelarMensaje()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        } @else if (autenticado()) {
           <button
             type="button"
             class="boton boton--teal"
@@ -119,11 +163,11 @@
                 stroke-linejoin="round"
               />
             </svg>
-            {{ abriendoChat() ? 'Abriendo chat…' : 'Enviar mensaje al dueño' }}
+            {{ abriendoChat() ? 'Abriendo chat…' : 'Enviar mensaje al anfitrión' }}
           </button>
         } @else {
           <div class="cta-sesion">
-            <p>Inicia sesión para escribirle al dueño</p>
+            <p>Inicia sesión para escribirle al anfitrión</p>
             <a routerLink="/login" class="boton boton--teal">Iniciar sesión</a>
           </div>
         }
@@ -168,13 +212,21 @@
         </ul>
       } @else {
         <p class="disponibilidad__intro">
-          Esta propiedad no tiene reservas registradas: todas las fechas están libres.
+          Este alojamiento no tiene reservas registradas: todas las fechas están libres.
         </p>
       }
 
-      <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
-        Reservar
-      </button>
+      <!-- El backend ya rechaza que el dueño reserve lo suyo (403); aquí se evita ofrecerlo. -->
+      @if (esDuenio()) {
+        <p class="disponibilidad__intro">Este alojamiento es tuyo, así que no puedes reservarlo.</p>
+        <a [routerLink]="['/publicar', p.id]" class="boton boton--teal boton--grande">
+          Editar alojamiento
+        </a>
+      } @else {
+        <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
+          Reservar
+        </button>
+      }
     </section>
 
     <!-- Políticas -------------------------------------------------------- -->
@@ -207,14 +259,21 @@
     <!-- Mapa ------------------------------------------------------------- -->
     @if (mapaUrl(); as mapa) {
       <section class="bloque">
-        <h2>Zona de la propiedad</h2>
-        <div class="mapa">
+        <h2>Zona del alojamiento</h2>
+        <div class="mapa" (mouseleave)="mapaActivo.set(false)">
           <iframe
             [src]="mapa"
             loading="lazy"
-            title="Mapa de la zona de la propiedad"
+            title="Mapa de la zona del alojamiento"
             referrerpolicy="no-referrer-when-downgrade"
           ></iframe>
+          <!-- Sin esta capa, la rueda del ratón (o el dedo, en el celular) dentro del iframe
+               mueve el mapa en vez de desplazar la página. Se quita al hacer clic. -->
+          @if (!mapaActivo()) {
+            <button type="button" class="mapa__capa" (click)="mapaActivo.set(true)">
+              <span>Haz clic para mover el mapa</span>
+            </button>
+          }
         </div>
         @if (mapaEnlace(); as enlace) {
           <a class="mapa__enlace" [href]="enlace" target="_blank" rel="noopener noreferrer">
@@ -254,7 +313,7 @@
           }
         </ul>
       } @else {
-        <p class="vacio">Todavía no hay reseñas de esta propiedad</p>
+        <p class="vacio">Todavía no hay reseñas de este alojamiento</p>
       }
     </section>
 

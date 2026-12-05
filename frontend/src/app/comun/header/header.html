@@ -21,9 +21,9 @@
     <nav id="menu-principal" class="menu" [class.menu--abierto]="menuAbierto()">
       @if (sesion.autenticado()) {
         <div class="menu__enlaces">
-          <a routerLink="/publicar" routerLinkActive="activo" class="enlace">Publicar propiedad</a>
+          <a routerLink="/publicar" routerLinkActive="activo" class="enlace">Publicar alojamiento</a>
           <a routerLink="/mis-propiedades" routerLinkActive="activo" class="enlace">
-            Mis Propiedades
+            Mis alojamientos
           </a>
           <a routerLink="/mis-reservas" routerLinkActive="activo" class="enlace">Mis Reservas</a>
           @if (sesion.usuario()?.rol === 'ADMIN') {

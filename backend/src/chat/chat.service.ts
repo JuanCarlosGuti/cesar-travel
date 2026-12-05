@@ -30,34 +30,53 @@ export class ChatService {
     private readonly propiedades: PropiedadesService,
   ) {}
 
-  /** Abre la conversación con el dueño del inmueble, o devuelve la que ya existía. */
-  async abrir(
+  /**
+   * La conversación del huésped con el anfitrión de ese alojamiento, si ya existe. No la
+   * crea: una conversación nace con su primer mensaje (`iniciar`). Antes se creaba al
+   * abrir la pantalla, y quien la abría sin escribir dejaba un hilo vacío en la bandeja
+   * del anfitrión.
+   */
+  buscarPorPropiedad(
     propiedadId: number,
     huesped: UsuarioAutenticado,
+  ): Promise<Conversacion | null> {
+    return this.conversaciones.findOne({
+      where: { propiedad: { id: propiedadId }, huesped: { id: huesped.id } },
+    });
+  }
+
+  /** Primer mensaje al anfitrión: crea la conversación si no existía y lo deja en ella. */
+  async iniciar(
+    propiedadId: number,
+    cuerpo: string,
+    huesped: UsuarioAutenticado,
   ): Promise<Conversacion> {
+    // Antes de crear nada: un mensaje solo de espacios pasa @IsNotEmpty.
+    if (!cuerpo?.trim()) {
+      throw new BadRequestException('El mensaje está vacío');
+    }
     const propiedad = await this.propiedades.buscarPorId(propiedadId);
     if (!propiedad.duenio) {
-      throw new BadRequestException('Esta propiedad no tiene dueño asignado');
+      throw new BadRequestException(
+        'Este alojamiento no tiene anfitrión asignado',
+      );
     }
-    // El dueño sale de la propiedad, nunca de lo que mande el cliente.
+    // El anfitrión sale de la propiedad, nunca de lo que mande el cliente.
     if (propiedad.duenio.id === huesped.id) {
       throw new BadRequestException('No puedes abrir un chat contigo mismo');
     }
 
-    const existente = await this.conversaciones.findOne({
-      where: { propiedad: { id: propiedad.id }, huesped: { id: huesped.id } },
-    });
-    if (existente) {
-      return existente;
-    }
-
-    return this.conversaciones.save(
-      this.conversaciones.create({
-        propiedad,
-        huesped: await this.usuarios.findOneByOrFail({ id: huesped.id }),
-        duenio: propiedad.duenio,
-      }),
-    );
+    const conversacion =
+      (await this.buscarPorPropiedad(propiedad.id, huesped)) ??
+      (await this.conversaciones.save(
+        this.conversaciones.create({
+          propiedad,
+          huesped: await this.usuarios.findOneByOrFail({ id: huesped.id }),
+          duenio: propiedad.duenio,
+        }),
+      ));
+    await this.enviar(conversacion.id, cuerpo, huesped);
+    return conversacion;
   }
 
   /** Bandeja: conversaciones donde el usuario participa, con último mensaje y no leídos. */
@@ -67,7 +86,7 @@ export class ChatService {
       order: { actualizadaEn: 'DESC' },
     });
 
-    return Promise.all(
+    const resumenes = await Promise.all(
       conversaciones.map(async (conversacion) => {
         const ultimo = await this.mensajes.findOne({
           where: { conversacion: { id: conversacion.id } },
@@ -95,6 +114,8 @@ export class ChatService {
         };
       }),
     );
+    // Las vacías son de cuando el chat se creaba al abrir la pantalla: no hay nada que leer.
+    return resumenes.filter((r) => r.ultimoMensaje !== null);
   }
 
   async mensajesDe(conversacionId: number, usuario: UsuarioAutenticado) {

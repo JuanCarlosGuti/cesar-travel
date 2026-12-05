@@ -1,6 +1,6 @@
 <section class="publicar">
   <header class="encabezado">
-    <h1>{{ edicion() ? 'Editar propiedad' : 'Publicar propiedad' }}</h1>
+    <h1>{{ edicion() ? 'Editar alojamiento' : 'Publicar alojamiento' }}</h1>
     <p>
       {{
         edicion()
@@ -167,7 +167,7 @@
           <ul class="galeria">
             @for (imagen of imagenesExistentes(); track imagen.id) {
               <li class="miniatura">
-                <img [src]="imagen.url" [alt]="imagen.titulo ?? 'Foto de la propiedad'" />
+                <img [src]="imagen.url" [alt]="imagen.titulo ?? 'Foto del alojamiento'" />
                 <button
                   type="button"
                   class="quitar"
@@ -224,7 +224,7 @@
           <textarea
             formControlName="normas"
             rows="3"
-            placeholder="Horarios de check in y check out, mascotas, fiestas…"
+            placeholder="Horarios de entrada y salida, mascotas, fiestas…"
           ></textarea>
         </label>
 
@@ -255,7 +255,7 @@
               ? 'Guardando…'
               : edicion()
                 ? 'Guardar cambios'
-                : 'Publicar propiedad'
+                : 'Publicar alojamiento'
           }}
         </button>
       </div>

@@ -61,7 +61,7 @@ export class PropiedadesService {
   async buscarPorId(id: number): Promise<Propiedad> {
     const propiedad = await this.propiedades.findOneBy({ id });
     if (!propiedad) {
-      throw new NotFoundException(`No existe la propiedad ${id}`);
+      throw new NotFoundException(`No existe el alojamiento ${id}`);
     }
     return propiedad;
   }
@@ -71,7 +71,7 @@ export class PropiedadesService {
     solicitante: UsuarioAutenticado,
   ): Promise<Propiedad[]> {
     if (duenioId !== solicitante.id && solicitante.rol !== 'ADMIN') {
-      throw new ForbiddenException('Solo puedes ver tus propias propiedades');
+      throw new ForbiddenException('Solo puedes ver tus propios alojamientos');
     }
     return this.propiedades.find({
       where: { duenio: { id: duenioId } },
@@ -256,7 +256,7 @@ export class PropiedadesService {
   ): void {
     const esDuenio = propiedad.duenio?.id === solicitante.id;
     if (!esDuenio && solicitante.rol !== 'ADMIN') {
-      throw new ForbiddenException('No eres el dueño de esta propiedad');
+      throw new ForbiddenException('No eres el anfitrión de este alojamiento');
     }
   }
 }

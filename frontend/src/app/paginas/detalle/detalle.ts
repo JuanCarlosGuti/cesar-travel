@@ -10,6 +10,7 @@ import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/m
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { MARCA } from '../../nucleo/titulo';
+import { direccionSinMunicipio } from '../../nucleo/ubicacion';
 
 const MESES = [
   'enero',
@@ -68,6 +69,15 @@ export class DetalleComponent {
   readonly copiado = signal(false);
   readonly abriendoChat = signal(false);
 
+  /** Cuadro del primer mensaje al anfitrión, cuando todavía no hay conversación. */
+  readonly redactando = signal(false);
+  readonly primerMensaje = signal('');
+  readonly enviandoMensaje = signal(false);
+  readonly errorMensaje = signal<string | null>(null);
+
+  /** El mapa no recibe la rueda ni el dedo hasta que se hace clic en él. */
+  readonly mapaActivo = signal(false);
+
   /** Índice de la imagen abierta en el visor; `null` = visor cerrado. */
   readonly visor = signal<number | null>(null);
 
@@ -80,6 +90,12 @@ export class DetalleComponent {
   });
 
   readonly imagenPrincipal = computed(() => this.propiedad()?.imagenes?.[0] ?? null);
+
+  /** El municipio ya va al lado: "Centro, Valledupar" se muestra como "Centro". */
+  readonly direccion = computed(() => {
+    const p = this.propiedad();
+    return p ? direccionSinMunicipio(p.direccion, p.municipio.nombre) : '';
+  });
   readonly imagenesSecundarias = computed(() => this.propiedad()?.imagenes?.slice(1, 5) ?? []);
   readonly imagenes = computed(() => this.propiedad()?.imagenes ?? []);
 
@@ -116,7 +132,7 @@ export class DetalleComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.error.set('La propiedad que buscas no existe.');
+        this.error.set('El alojamiento que buscas no existe.');
       }
     });
   }
@@ -142,7 +158,7 @@ export class DetalleComponent {
         },
         error: () => {
           this.cargando.set(false);
-          this.error.set('No pudimos cargar esta propiedad. Intenta de nuevo en un momento.');
+          this.error.set('No pudimos cargar este alojamiento. Intenta de nuevo en un momento.');
         },
       });
 
@@ -206,6 +222,11 @@ export class DetalleComponent {
     });
   }
 
+  /**
+   * Si ya hay conversación con el anfitrión, lleva a ella. Si no, abre aquí mismo el
+   * cuadro del primer mensaje: la conversación se crea al enviarlo, no antes, para no
+   * dejar hilos vacíos en la bandeja del anfitrión.
+   */
   escribirAlDuenio(): void {
     const p = this.propiedad();
     if (!p || this.abriendoChat()) {
@@ -213,15 +234,45 @@ export class DetalleComponent {
     }
     this.abriendoChat.set(true);
     this.api
-      .abrirChat(p.id)
+      .chatDePropiedad(p.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (conversacion) => {
           this.abriendoChat.set(false);
-          this.router.navigate(['/mensajes', conversacion.id]);
+          if (conversacion) {
+            this.router.navigate(['/mensajes', conversacion.id]);
+          } else {
+            this.redactando.set(true);
+          }
         },
         error: () => this.abriendoChat.set(false),
       });
+  }
+
+  enviarPrimerMensaje(): void {
+    const p = this.propiedad();
+    const cuerpo = this.primerMensaje().trim();
+    if (!p || !cuerpo || this.enviandoMensaje()) {
+      return;
+    }
+    this.enviandoMensaje.set(true);
+    this.errorMensaje.set(null);
+    this.api
+      .iniciarChat(p.id, cuerpo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (conversacion) => this.router.navigate(['/mensajes', conversacion.id]),
+        error: () => {
+          this.enviandoMensaje.set(false);
+          this.errorMensaje.set('No pudimos enviar el mensaje. Intenta de nuevo.');
+        },
+      });
+  }
+
+  cancelarMensaje(): void {
+    this.redactando.set(false);
+    this.primerMensaje.set('');
+    this.errorMensaje.set(null);
   }
 
   reservar(): void {

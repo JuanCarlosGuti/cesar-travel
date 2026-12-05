@@ -7,6 +7,18 @@ import { Categoria } from './entidades/categoria.entity';
 import { Departamento } from './entidades/departamento.entity';
 import { Municipio } from './entidades/municipio.entity';
 
+/*
+ * Orden alfabético en español, en Node y no en la base: el Postgres de producción ordena
+ * por bytes (collation C), y así "Córdoba" quedaba después de "Cundinamarca" y "Ábrego"
+ * al final de su departamento. SQLite hace lo mismo. Las listas son cortas (la más larga,
+ * 1.122 municipios), así que ordenar aquí no cuesta nada.
+ */
+const alfabetico = new Intl.Collator('es', { sensitivity: 'base' });
+
+function porNombre<T>(campo: (item: T) => string) {
+  return (a: T, b: T) => alfabetico.compare(campo(a), campo(b));
+}
+
 /** Catálogos de referencia: públicos y de solo lectura (alimentan buscador y formularios). */
 @ApiTags('catálogo')
 @Controller('api')
@@ -23,13 +35,13 @@ export class CatalogoController {
   ) {}
 
   @Get('categorias')
-  listarCategorias() {
-    return this.categorias.find({ order: { titulo: 'ASC' } });
+  async listarCategorias() {
+    return (await this.categorias.find()).sort(porNombre((c) => c.titulo));
   }
 
   @Get('departamentos')
-  listarDepartamentos() {
-    return this.departamentos.find({ order: { nombre: 'ASC' } });
+  async listarDepartamentos() {
+    return (await this.departamentos.find()).sort(porNombre((d) => d.nombre));
   }
 
   /**
@@ -46,8 +58,7 @@ export class CatalogoController {
   ) {
     const consulta = this.municipios
       .createQueryBuilder('municipio')
-      .innerJoinAndSelect('municipio.departamento', 'departamento')
-      .orderBy('municipio.nombre', 'ASC');
+      .innerJoinAndSelect('municipio.departamento', 'departamento');
 
     if (departamentoId) {
       consulta.where('departamento.id = :departamentoId', {
@@ -61,7 +72,9 @@ export class CatalogoController {
       );
     }
 
-    const encontrados = await consulta.getMany();
+    const encontrados = (await consulta.getMany()).sort(
+      porNombre((m) => m.nombre),
+    );
     return encontrados.map((municipio) => ({
       id: municipio.id,
       nombre: municipio.nombre,
@@ -76,7 +89,7 @@ export class CatalogoController {
   }
 
   @Get('caracteristicas')
-  listarCaracteristicas() {
-    return this.caracteristicas.find({ order: { nombre: 'ASC' } });
+  async listarCaracteristicas() {
+    return (await this.caracteristicas.find()).sort(porNombre((c) => c.nombre));
   }
 }

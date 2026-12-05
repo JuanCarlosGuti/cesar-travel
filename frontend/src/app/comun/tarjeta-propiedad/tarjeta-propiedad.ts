@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { EstrellasComponent } from '../estrellas/estrellas';
 import { PropiedadResumen } from '../../nucleo/modelos';
+import { ubicacionCompleta } from '../../nucleo/ubicacion';
 
 @Component({
   selector: 'app-tarjeta-propiedad',
@@ -20,8 +21,5 @@ export class TarjetaPropiedadComponent {
     () => this.propiedad().imagenPortada ?? this.propiedad().categoria.imagenUrl,
   );
 
-  protected readonly ubicacion = computed(() => {
-    const { direccion, municipio } = this.propiedad();
-    return [direccion, municipio.nombre, municipio.departamento].filter(Boolean).join(', ');
-  });
+  protected readonly ubicacion = computed(() => ubicacionCompleta(this.propiedad()));
 }

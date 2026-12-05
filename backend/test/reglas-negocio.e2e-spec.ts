@@ -282,6 +282,60 @@ describe('Reglas de negocio (e2e)', () => {
       .expect(404);
   });
 
+  it('la conversación nace con el primer mensaje, no al abrir la ficha', async () => {
+    const comoOtro = `Bearer ${tokenOtro}`;
+    const comoAnfitrion = `Bearer ${tokenAnfitrion}`;
+
+    const antes = await servidor
+      .get(`/api/chats/propiedad/${propiedadId}`)
+      .set('Authorization', comoOtro)
+      .expect(200);
+    expect((antes.body as { id?: number } | null)?.id).toBeUndefined();
+
+    // Un mensaje solo de espacios no crea la conversación.
+    await servidor
+      .post('/api/chats')
+      .set('Authorization', comoOtro)
+      .send({ propiedadId, cuerpo: '   ' })
+      .expect(400);
+    const vacia = await servidor
+      .get('/api/chats')
+      .set('Authorization', comoAnfitrion)
+      .expect(200);
+    expect(vacia.body).toHaveLength(0);
+
+    const primero = await servidor
+      .post('/api/chats')
+      .set('Authorization', comoOtro)
+      .send({ propiedadId, cuerpo: 'Hola, ¿hay parqueadero?' })
+      .expect(201);
+    const despues = await servidor
+      .get(`/api/chats/propiedad/${propiedadId}`)
+      .set('Authorization', comoOtro)
+      .expect(200);
+    expect(despues.body.id).toBe(primero.body.id);
+
+    // Escribir otra vez desde la ficha sigue en la misma conversación.
+    const segundo = await servidor
+      .post('/api/chats')
+      .set('Authorization', comoOtro)
+      .send({ propiedadId, cuerpo: 'Y ¿se admiten mascotas?' })
+      .expect(201);
+    expect(segundo.body.id).toBe(primero.body.id);
+    const hilo = await servidor
+      .get(`/api/chats/${primero.body.id}/mensajes`)
+      .set('Authorization', comoAnfitrion)
+      .expect(200);
+    expect(hilo.body).toHaveLength(2);
+
+    // El anfitrión no se escribe a sí mismo.
+    await servidor
+      .post('/api/chats')
+      .set('Authorization', comoAnfitrion)
+      .send({ propiedadId, cuerpo: 'Hola' })
+      .expect(400);
+  });
+
   describe('autorización de datos y eliminación de cuenta', () => {
     it('no crea la cuenta sin aceptar la política de datos', async () => {
       const datos = {

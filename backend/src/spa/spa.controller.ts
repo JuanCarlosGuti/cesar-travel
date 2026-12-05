@@ -40,7 +40,16 @@ interface Metadatos {
   descripcion?: string;
   imagen?: string | null;
   datosEstructurados?: Record<string, unknown>;
+  /** Para los 404: que los buscadores no la indexen, y sin canonical. */
+  noindex?: boolean;
 }
+
+/** Sin esto, el HTML de un 404 salía con el título de la home (el navegador lo cambiaba
+ * después, pero buscadores y vistas previas leen el del servidor). */
+const NO_ENCONTRADA: Metadatos = {
+  titulo: `Página no encontrada · ${MARCA}`,
+  noindex: true,
+};
 
 /**
  * Sirve la SPA desde el servidor en vez de ServeStaticModule, que devolvía index.html
@@ -140,7 +149,7 @@ export class SpaController {
         });
         return;
       }
-      this.enviar(req, res, 404);
+      this.enviar(req, res, 404, NO_ENCONTRADA);
       return;
     }
 
@@ -150,11 +159,11 @@ export class SpaController {
       });
       return;
     }
-    this.enviar(
-      req,
-      res,
-      RUTAS_SPA.some((ruta) => ruta.test(req.path)) ? 200 : 404,
-    );
+    if (RUTAS_SPA.some((ruta) => ruta.test(req.path))) {
+      this.enviar(req, res, 200);
+    } else {
+      this.enviar(req, res, 404, NO_ENCONTRADA);
+    }
   }
 
   private enviar(
@@ -311,7 +320,9 @@ function conMetadatos(
   const imagen = meta?.imagen ? absoluta(meta.imagen, origen) : null;
 
   const etiquetas = [
-    `<link rel="canonical" href="${escapar(url)}">`,
+    meta?.noindex
+      ? `<meta name="robots" content="noindex">`
+      : `<link rel="canonical" href="${escapar(url)}">`,
     `<meta property="og:site_name" content="${MARCA}">`,
     `<meta property="og:type" content="website">`,
     `<meta property="og:locale" content="es_CO">`,

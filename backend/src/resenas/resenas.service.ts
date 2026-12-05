@@ -28,7 +28,7 @@ export class ResenasService {
     // de gente que nunca estuvo y de estadías todavía en curso.
     if (!(await this.reservas.tuvoEstadiaFinalizada(propiedad.id, autor.id))) {
       throw new ForbiddenException(
-        'Solo puedes reseñar propiedades donde ya te hospedaste (con la estadía finalizada)',
+        'Solo puedes reseñar alojamientos donde ya te hospedaste (con la estadía finalizada)',
       );
     }
 
@@ -36,7 +36,9 @@ export class ResenasService {
       where: { propiedad: { id: propiedad.id }, autor: { id: autor.id } },
     });
     if (yaResenada) {
-      throw new ConflictException('Ya dejaste una reseña para esta propiedad');
+      throw new ConflictException(
+        'Ya dejaste una reseña para este alojamiento',
+      );
     }
 
     return this.resenas.save(

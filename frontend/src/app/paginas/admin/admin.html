@@ -45,7 +45,7 @@
         @case ('propiedades') {
           <table>
             <thead>
-              <tr><th>Alojamiento</th><th>Ubicación</th><th>Dueño</th><th>Reservas</th><th></th></tr>
+              <tr><th>Alojamiento</th><th>Ubicación</th><th>Anfitrión</th><th>Reservas</th><th></th></tr>
             </thead>
             <tbody>
               @for (p of propiedades(); track p.id) {
@@ -59,7 +59,7 @@
                     @if (p.duenio; as d) {
                       {{ d.nombre }} {{ d.apellido }}<small class="secundario">{{ d.email }}</small>
                     } @else {
-                      <span class="secundario">Sin dueño</span>
+                      <span class="secundario">Sin anfitrión</span>
                     }
                   </td>
                   <td class="numero">{{ p.reservas }}</td>

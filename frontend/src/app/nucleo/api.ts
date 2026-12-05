@@ -188,8 +188,14 @@ export class ApiService {
 
   // Chat -------------------------------------------------------------------
 
-  abrirChat(propiedadId: number): Observable<Conversacion> {
-    return this.http.post<Conversacion>('/api/chats', { propiedadId });
+  /** La conversación con el anfitrión de ese alojamiento, o `null` si todavía no hay. */
+  chatDePropiedad(propiedadId: number): Observable<Conversacion | null> {
+    return this.http.get<Conversacion | null>(`/api/chats/propiedad/${propiedadId}`);
+  }
+
+  /** La conversación nace con el primer mensaje (o lo suma a la que ya existía). */
+  iniciarChat(propiedadId: number, cuerpo: string): Observable<Conversacion> {
+    return this.http.post<Conversacion>('/api/chats', { propiedadId, cuerpo });
   }
 
   conversaciones(): Observable<Conversacion[]> {
