@@ -38,6 +38,15 @@ interface DepartamentoDivipola {
 }
 
 /**
+ * Nombre que quedó mal en bases ya sembradas → nombre correcto (el de divipola.json).
+ * Se puede dejar para siempre: en una base sana no encuentra nada.
+ */
+const CORRECCIONES_UBICACIONES: [anterior: string, correcto: string][] = [
+  // Corregido en divipola.json el 05/12/2026: venía con doble punto.
+  ['Bogotá, D.C..', 'Bogotá, D.C.'],
+];
+
+/**
  * Prepara la base al arrancar. Son pasos independientes y todos idempotentes:
  *
  *  1. Ubicaciones: los 33 departamentos y 1.122 municipios de Colombia (DIVIPOLA del
@@ -45,6 +54,8 @@ interface DepartamentoDivipola {
  *     archivo del repositorio y no desde una API externa: son datos que cambian cada
  *     varios años, y depender de un servicio ajeno significaría que nadie puede publicar
  *     una propiedad si ese servicio está caído.
+ *     Si el archivo se corrige después, las bases ya sembradas no lo vuelven a leer:
+ *     `CORRECCIONES_UBICACIONES` les aplica el cambio.
  *  2. Catálogo de demostración: categorías, servicios, ADMIN inicial, anfitriones y 28
  *     propiedades.
  *  3. Reparto: en bases sembradas cuando todo el catálogo era del ADMIN inicial, pasa
@@ -73,6 +84,7 @@ export class SeedService implements OnApplicationBootstrap {
 
   async onApplicationBootstrap(): Promise<void> {
     await this.sembrarUbicaciones();
+    await this.corregirUbicaciones();
     await this.sembrarCatalogo();
     await this.repartirCatalogoDemo();
   }
@@ -125,6 +137,31 @@ export class SeedService implements OnApplicationBootstrap {
       `Ubicaciones listas: ${departamentos.length} departamentos, ` +
         `${municipios.length} municipios y destinos.`,
     );
+  }
+
+  /**
+   * Lleva a las bases ya sembradas las correcciones hechas después a divipola.json.
+   * Busca el nombre viejo exacto, así que después de la primera vez no encuentra nada y
+   * no hace nada. Los ids no cambian: los alojamientos publicados siguen apuntando al
+   * mismo municipio.
+   */
+  async corregirUbicaciones(): Promise<void> {
+    for (const [anterior, correcto] of CORRECCIONES_UBICACIONES) {
+      const departamentos = await this.departamentos.update(
+        { nombre: anterior },
+        { nombre: correcto },
+      );
+      const municipios = await this.municipios.update(
+        { nombre: anterior },
+        { nombre: correcto },
+      );
+      const total = (departamentos.affected ?? 0) + (municipios.affected ?? 0);
+      if (total > 0) {
+        this.logger.log(
+          `Ubicación corregida: "${anterior}" → "${correcto}" (${total} registros).`,
+        );
+      }
+    }
   }
 
   /** Catálogo de demostración: solo si todavía no hay propiedades publicadas. */
