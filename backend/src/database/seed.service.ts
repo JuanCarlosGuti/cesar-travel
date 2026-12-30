@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'node:crypto';
-import { EntityManager, In, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { Caracteristica } from '../catalogo/entidades/caracteristica.entity';
@@ -60,6 +60,8 @@ const CORRECCIONES_UBICACIONES: [anterior: string, correcto: string][] = [
  *     propiedades.
  *  3. Reparto: en bases sembradas cuando todo el catálogo era del ADMIN inicial, pasa
  *     cada alojamiento al anfitrión de su zona.
+ *  4. Precios: a los alojamientos de demostración sembrados antes de que hubiera precio
+ *     por noche les pone el de ejemplo.
  *
  * Que sean independientes importa: si mañana se agrega un destino nuevo, se puede
  * recargar solo el paso 1 sin tocar las propiedades ya publicadas por usuarios reales.
@@ -87,6 +89,7 @@ export class SeedService implements OnApplicationBootstrap {
     await this.corregirUbicaciones();
     await this.sembrarCatalogo();
     await this.repartirCatalogoDemo();
+    await this.ponerPreciosDemo();
   }
 
   /** Departamentos y municipios de Colombia + destinos turísticos. */
@@ -232,6 +235,7 @@ export class SeedService implements OnApplicationBootstrap {
         direccion: datos.direccion,
         habitaciones: datos.habitaciones,
         banos: datos.banos,
+        precioPorNoche: datos.precioPorNoche,
         ...NORMAS_POR_DEFECTO,
         duenio: anfitriones.get(anfitrionDe(datos).email),
         categoria: buscarCategoria(datos.categoria),
@@ -305,6 +309,39 @@ export class SeedService implements OnApplicationBootstrap {
       `Catálogo de demostración repartido: ${repartidos} alojamientos pasaron del ADMIN ` +
         `inicial a sus anfitriones. Asígnales contraseña desde /admin → Usuarios.`,
     );
+  }
+
+  /**
+   * Las bases sembradas antes de que existiera el precio (producción) lo tienen en null.
+   * Pone el de ejemplo solo a los alojamientos de demostración —por título y dueño, como
+   * el reparto— y solo si no tienen: no pisa el que haya puesto un anfitrión, y después
+   * de la primera vez no encuentra nada.
+   */
+  async ponerPreciosDemo(): Promise<void> {
+    const correos = [
+      ADMIN_INICIAL.email,
+      ...ANFITRIONES_DEMO.map((anfitrion) => anfitrion.email),
+    ];
+    const pendientes = await this.propiedades.find({
+      where: {
+        titulo: In(PROPIEDADES.map((p) => p.titulo)),
+        precioPorNoche: IsNull(),
+        duenio: { email: In(correos) },
+      },
+    });
+    for (const propiedad of pendientes) {
+      const datos = PROPIEDADES.find((p) => p.titulo === propiedad.titulo);
+      if (datos) {
+        await this.propiedades.update(propiedad.id, {
+          precioPorNoche: datos.precioPorNoche,
+        });
+      }
+    }
+    if (pendientes.length > 0) {
+      this.logger.log(
+        `Precio de ejemplo puesto a ${pendientes.length} alojamientos de demostración.`,
+      );
+    }
   }
 
   /**

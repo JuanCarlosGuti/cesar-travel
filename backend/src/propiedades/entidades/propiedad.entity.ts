@@ -33,6 +33,13 @@ export class Propiedad {
   @Column()
   banos: number;
 
+  /**
+   * Precio por noche en pesos colombianos, sin decimales. Null en lo publicado antes de
+   * que existiera la columna: las vistas dicen "Precio por confirmar".
+   */
+  @Column({ type: 'int', nullable: true })
+  precioPorNoche: number | null;
+
   /** Políticas: normas de la casa, salud y seguridad, cancelación. */
   @Column({ type: 'varchar', nullable: true })
   normas: string | null;

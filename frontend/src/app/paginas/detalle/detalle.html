@@ -68,6 +68,11 @@
           <span class="ubicacion__direccion">{{ direccion() }}</span>
         }
       </p>
+      @if (p.precioPorNoche; as precio) {
+        <p class="precio">
+          <span><strong>{{ precio | pesos }}</strong> por noche</span>
+        </p>
+      }
       <ul class="ubicacion__datos">
         <li>{{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }}</li>
         <li>{{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}</li>
@@ -167,8 +172,12 @@
           </button>
         } @else {
           <div class="cta-sesion">
-            <p>Inicia sesión para escribirle al anfitrión</p>
-            <a routerLink="/login" class="boton boton--teal">Iniciar sesión</a>
+            <p>Entra para escribirle al anfitrión. Puedes probar sin crear cuenta.</p>
+            <a
+              routerLink="/login"
+              [queryParams]="{ volverA: '/propiedades/' + p.id }"
+              class="boton boton--teal"
+            >Entrar</a>
           </div>
         }
       }
@@ -223,6 +232,11 @@
           Editar alojamiento
         </a>
       } @else {
+        @if (p.precioPorNoche; as precio) {
+          <p class="precio disponibilidad__intro">
+            <strong>{{ precio | pesos }}</strong> por noche
+          </p>
+        }
         <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
           Reservar
         </button>

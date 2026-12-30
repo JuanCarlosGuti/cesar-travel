@@ -4,7 +4,7 @@
       <h1>Mis alojamientos</h1>
       <p>Administra los alojamientos que publicaste.</p>
     </div>
-    <a class="boton-ppal" routerLink="/publicar">Publicar propiedad</a>
+    <a class="boton-ppal" routerLink="/publicar">Publicar alojamiento</a>
   </header>
 
   @if (error(); as mensaje) {
@@ -21,7 +21,7 @@
     <div class="vacio">
       <h2>Todavía no publicaste ningún alojamiento</h2>
       <p>Comparte tu casa, finca o cabaña con quienes visitan el Cesar y La Guajira.</p>
-      <a class="boton-ppal" routerLink="/publicar">Publicar mi primera propiedad</a>
+      <a class="boton-ppal" routerLink="/publicar">Publicar mi primer alojamiento</a>
     </div>
   } @else {
     <ul class="grilla">
@@ -43,6 +43,14 @@
             </p>
             <p class="detalles">
               {{ propiedad.habitaciones }} hab. · {{ propiedad.banos }} {{ propiedad.banos === 1 ? 'baño' : 'baños' }}
+            </p>
+
+            <p class="detalles">
+              @if (propiedad.precioPorNoche; as precio) {
+                <strong>{{ precio | pesos }}</strong> por noche
+              } @else {
+                Sin precio: agrégalo desde «Editar»
+              }
             </p>
 
             <div class="acciones">

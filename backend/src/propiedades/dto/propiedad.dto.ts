@@ -44,6 +44,14 @@ export class PropiedadDto {
   @Max(50)
   banos: number;
 
+  /** En pesos. Opcional en la API para no romper a quien edita algo publicado sin precio. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'El precio por noche va en pesos, sin decimales' })
+  @Min(10_000, { message: 'El precio por noche es de mínimo $10.000' })
+  @Max(10_000_000, { message: 'El precio por noche es de máximo $10.000.000' })
+  precioPorNoche?: number;
+
   @Type(() => Number)
   @IsInt()
   categoriaId: number;
@@ -98,6 +106,7 @@ export function aResumen(propiedad: Propiedad) {
     direccion: propiedad.direccion,
     habitaciones: propiedad.habitaciones,
     banos: propiedad.banos,
+    precioPorNoche: propiedad.precioPorNoche ?? null,
     categoria: propiedad.categoria,
     municipio: aUbicacion(propiedad.municipio),
     imagenPortada:

@@ -52,6 +52,13 @@ function secretoJwt(): string {
   controllers: [AuthController],
   providers: [AuthService, JwtGuard, JwtOpcionalGuard, AdminGuard],
   // TypeOrmModule: los guards consultan la tabla de usuarios desde cualquier módulo.
-  exports: [JwtModule, TypeOrmModule, JwtGuard, JwtOpcionalGuard, AdminGuard],
+  exports: [
+    JwtModule,
+    TypeOrmModule,
+    AuthService,
+    JwtGuard,
+    JwtOpcionalGuard,
+    AdminGuard,
+  ],
 })
 export class AuthModule {}

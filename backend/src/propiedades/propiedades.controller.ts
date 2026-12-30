@@ -17,7 +17,7 @@ import {
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { JwtGuard } from '../comun/jwt.guard';
+import { JwtGuard, JwtOpcionalGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { aDetalle, aResumen, PropiedadDto } from './dto/propiedad.dto';
@@ -45,8 +45,12 @@ export class PropiedadesController {
   }
 
   @Get('propiedades/:id')
-  async buscarPorId(@Param('id', ParseIntPipe) id: number) {
-    return aDetalle(await this.propiedades.buscarPorId(id));
+  @UseGuards(JwtOpcionalGuard)
+  async buscarPorId(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario?: UsuarioAutenticado,
+  ) {
+    return aDetalle(await this.propiedades.buscarVisible(id, usuario));
   }
 
   /** Las propiedades publicadas por un usuario: solo el propio dueño (o un admin). */

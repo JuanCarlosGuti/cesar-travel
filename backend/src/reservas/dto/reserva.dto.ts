@@ -7,6 +7,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { diasEntre } from '../../comun/fechas';
 import { imagenesOrdenadas } from '../../propiedades/dto/propiedad.dto';
 import { Reserva } from '../entidades/reserva.entity';
 
@@ -45,11 +46,14 @@ export class ReservaDto {
 
 /** Vista de una reserva para el huésped ("mis reservas"). */
 export function aReservaResponse(reserva: Reserva) {
+  const noches = diasEntre(reserva.entrada, reserva.salida);
   return {
     id: reserva.id,
     entrada: reserva.entrada,
     salida: reserva.salida,
     horaLlegada: reserva.horaLlegada,
+    noches,
+    total: reserva.precioPorNoche ? reserva.precioPorNoche * noches : null,
     propiedad: {
       id: reserva.propiedad.id,
       titulo: reserva.propiedad.titulo,

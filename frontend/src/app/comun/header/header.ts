@@ -9,7 +9,9 @@ import {
 } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
+import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
+import { WHATSAPP_CREAR_CODE } from '../../nucleo/contacto';
 import { SesionService } from '../../nucleo/sesion';
 import { CanaguateMarkComponent } from '../canaguate-mark/canaguate-mark';
 
@@ -27,6 +29,8 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   readonly sesion = inject(SesionService);
+  protected readonly analitica = inject(AnaliticaService);
+  protected readonly whatsapp = WHATSAPP_CREAR_CODE;
 
   readonly menuAbierto = signal(false);
   readonly sinLeer = signal(0);

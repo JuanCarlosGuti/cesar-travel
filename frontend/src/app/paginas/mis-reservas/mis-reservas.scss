@@ -118,7 +118,7 @@
   place-items: center;
   height: 100%;
   font-family: $fontSerif;
-  color: rgba($Dark, 0.45);
+  color: rgba($Dark, 0.7);
 }
 
 .cuerpo {
@@ -143,7 +143,7 @@
 
 .ubicacion {
   margin: 0 0 16px;
-  color: rgba($Dark, 0.65);
+  color: rgba($Dark, 0.7);
   font-size: 0.9rem;
 }
 
@@ -160,7 +160,7 @@
     font-size: 0.72rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba($Dark, 0.55);
+    color: rgba($Dark, 0.7);
     margin-bottom: 2px;
   }
 
@@ -173,7 +173,7 @@
   .hora {
     font-weight: 400;
     font-size: 0.82rem;
-    color: rgba($Dark, 0.6);
+    color: rgba($Dark, 0.7);
   }
 }
 
@@ -233,7 +233,7 @@
 .boton-texto {
   background: none;
   border: none;
-  color: rgba($Dark, 0.65);
+  color: rgba($Dark, 0.7);
   text-decoration: underline;
   cursor: pointer;
   font-weight: 600;
@@ -288,7 +288,7 @@
   display: block;
   margin-top: 4px;
   font-size: 0.78rem;
-  color: rgba($Dark, 0.55);
+  color: rgba($Dark, 0.7);
 }
 
 .error-campo {

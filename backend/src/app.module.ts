@@ -10,6 +10,7 @@ import { Departamento } from './catalogo/entidades/departamento.entity';
 import { Municipio } from './catalogo/entidades/municipio.entity';
 import { ChatModule } from './chat/chat.module';
 import { SaludController } from './comun/salud.controller';
+import { DemoModule } from './demo/demo.module';
 import { DatabaseModule } from './database/database.module';
 import { SeedService } from './database/seed.service';
 import { Propiedad } from './propiedades/entidades/propiedad.entity';
@@ -28,6 +29,7 @@ import { SpaModule } from './spa/spa.module';
     ResenasModule,
     ChatModule,
     AdminModule,
+    DemoModule,
     // Repositorios que necesita el seed.
     TypeOrmModule.forFeature([
       Usuario,

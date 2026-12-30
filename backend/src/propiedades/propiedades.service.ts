@@ -44,7 +44,7 @@ export class PropiedadesService {
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
   ) {}
 
-  buscar(filtros: {
+  async buscar(filtros: {
     categoriaId?: number;
     municipioId?: number;
   }): Promise<Propiedad[]> {
@@ -55,12 +55,33 @@ export class PropiedadesService {
     if (filtros.municipioId) {
       where.municipio = { id: filtros.municipioId };
     }
-    return this.propiedades.find({ where, order: { id: 'ASC' } });
+    const encontradas = await this.propiedades.find({
+      where,
+      order: { id: 'ASC' },
+    });
+    // Lo que publica una cuenta de prueba solo lo ve ella (ver DemoService).
+    return encontradas.filter((p) => !p.duenio?.pruebaVence);
   }
 
   async buscarPorId(id: number): Promise<Propiedad> {
     const propiedad = await this.propiedades.findOneBy({ id });
     if (!propiedad) {
+      throw new NotFoundException(`No existe el alojamiento ${id}`);
+    }
+    return propiedad;
+  }
+
+  /** La ficha pública: la de una cuenta de prueba no existe para los demás. */
+  async buscarVisible(
+    id: number,
+    solicitante?: UsuarioAutenticado,
+  ): Promise<Propiedad> {
+    const propiedad = await this.buscarPorId(id);
+    const ajenaDePrueba =
+      propiedad.duenio?.pruebaVence &&
+      propiedad.duenio.id !== solicitante?.id &&
+      solicitante?.rol !== 'ADMIN';
+    if (ajenaDePrueba) {
       throw new NotFoundException(`No existe el alojamiento ${id}`);
     }
     return propiedad;
@@ -242,6 +263,9 @@ export class PropiedadesService {
     propiedad.direccion = datos.direccion.trim();
     propiedad.habitaciones = datos.habitaciones;
     propiedad.banos = datos.banos;
+    // Si no viene, se conserva el que había: no mandarlo no es pedir que se borre.
+    propiedad.precioPorNoche =
+      datos.precioPorNoche ?? propiedad.precioPorNoche ?? null;
     propiedad.normas = datos.normas?.trim() || null;
     propiedad.saludYSeguridad = datos.saludYSeguridad?.trim() || null;
     propiedad.politicaCancelacion = datos.politicaCancelacion?.trim() || null;

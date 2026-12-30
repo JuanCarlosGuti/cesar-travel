@@ -88,7 +88,7 @@
   transition: border-color 160ms ease, box-shadow 160ms ease;
 
   &::placeholder {
-    color: rgba($Dark, 0.35);
+    color: rgba($Dark, 0.7);
   }
 
   &:focus {

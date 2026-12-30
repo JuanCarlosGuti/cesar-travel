@@ -168,7 +168,7 @@
 
     li {
       background: rgba($colorClaro, 0.12);
-      color: $colorClaro;
+      color: $Dark;
       font-weight: 600;
       font-size: 0.85rem;
       border-radius: 999px;
@@ -396,6 +396,10 @@
 
 // Disponibilidad -----------------------------------------------------------
 
+.precio strong {
+  font-size: 1.3rem;
+}
+
 .disponibilidad {
   &__intro {
     color: rgba($Dark, 0.75);
@@ -436,7 +440,7 @@
 
   h3 {
     font-size: 1rem;
-    color: $colorAccent;
+    color: $Dark;
     margin: 0 0 8px;
   }
 
@@ -548,7 +552,7 @@
   }
 
   &__fecha {
-    color: rgba($Dark, 0.6);
+    color: rgba($Dark, 0.7);
     font-size: 0.85rem;
   }
 
@@ -560,7 +564,7 @@
 }
 
 .vacio {
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
   font-style: italic;
   margin: 0;
 }

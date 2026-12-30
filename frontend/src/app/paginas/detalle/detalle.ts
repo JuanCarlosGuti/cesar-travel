@@ -10,6 +10,7 @@ import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/m
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { MARCA } from '../../nucleo/titulo';
+import { PesosPipe } from '../../nucleo/precio';
 import { direccionSinMunicipio } from '../../nucleo/ubicacion';
 
 const MESES = [
@@ -41,7 +42,7 @@ function fechaLarga(iso: string): string {
 @Component({
   selector: 'app-detalle',
   standalone: true,
-  imports: [RouterLink, EstrellasComponent],
+  imports: [RouterLink, EstrellasComponent, PesosPipe],
   templateUrl: './detalle.html',
   styleUrl: './detalle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

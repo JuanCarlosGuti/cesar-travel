@@ -56,6 +56,12 @@
           <dd>{{ reserva.horaLlegada }}</dd>
         </div>
       }
+      @if (reserva.total; as total) {
+        <div>
+          <dt>Total de ejemplo</dt>
+          <dd>{{ total | pesos }}</dd>
+        </div>
+      }
     </dl>
 
     <div class="confirmacion__acciones">
@@ -97,6 +103,11 @@
           {{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }} ·
           {{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}
         </p>
+        @if (p.precioPorNoche; as precio) {
+          <p class="tarjeta-propiedad__extra">
+            <strong>{{ precio | pesos }}</strong> por noche
+          </p>
+        }
         <a [routerLink]="['/propiedades', p.id]" class="tarjeta-propiedad__enlace">
           Ver el alojamiento
         </a>
@@ -161,6 +172,15 @@
           {{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }} —
           del {{ fecha(entrada()) }} al {{ fecha(salida()) }}
         </p>
+        @if (p.precioPorNoche; as precio) {
+          <div class="total">
+            <p>
+              <span>{{ precio | pesos }} × {{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }}</span>
+              <strong>Total {{ precio * noches() | pesos }}</strong>
+            </p>
+            <small>Es un precio de ejemplo: aquí no se cobra nada.</small>
+          </div>
+        }
       }
 
       @if (errorFechas(); as e) {

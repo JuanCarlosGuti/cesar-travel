@@ -115,7 +115,8 @@ export class AuthService {
     await this.usuarios.save(usuario);
   }
 
-  private aSesion(usuario: Usuario): SesionResponse {
+  /** Pública porque DemoService abre así la sesión de una cuenta de prueba. */
+  aSesion(usuario: Usuario): SesionResponse {
     const token = this.jwt.sign({
       sub: usuario.email,
       id: usuario.id,
@@ -133,6 +134,7 @@ export class AuthService {
       apellido: usuario.apellido,
       email: usuario.email,
       rol: usuario.rol,
+      prueba: !!usuario.pruebaVence,
     };
   }
 }

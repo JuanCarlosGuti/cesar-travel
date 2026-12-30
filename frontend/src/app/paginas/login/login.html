@@ -6,6 +6,8 @@
       <p class="tarjeta__bajada">Entra para reservar y administrar tus alojamientos.</p>
     </header>
 
+    <app-acceso-prueba [volverA]="volverA" />
+
     @if (error()) {
       <p class="alerta" role="alert">{{ error() }}</p>
     }

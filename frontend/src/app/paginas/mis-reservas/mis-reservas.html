@@ -51,6 +51,15 @@
                 <dt>Salida</dt>
                 <dd>{{ fecha(reserva.salida) }}</dd>
               </div>
+              @if (reserva.total; as total) {
+                <div>
+                  <dt>Total de ejemplo</dt>
+                  <dd>{{ total | pesos }}</dd>
+                  <dd class="hora">
+                    {{ reserva.noches }} {{ reserva.noches === 1 ? 'noche' : 'noches' }}
+                  </dd>
+                </div>
+              }
             </dl>
 
             @if (gracias() === reserva.propiedad.id) {

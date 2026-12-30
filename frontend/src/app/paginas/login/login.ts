@@ -4,11 +4,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
+import { AccesoPruebaComponent } from '../../comun/acceso-prueba/acceso-prueba';
 import { CanaguateMarkComponent } from '../../comun/canaguate-mark/canaguate-mark';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, CanaguateMarkComponent],
+  imports: [ReactiveFormsModule, RouterLink, CanaguateMarkComponent, AccesoPruebaComponent],
   templateUrl: './login.html',
   styleUrl: './login.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,6 +20,9 @@ export class LoginComponent {
   private readonly sesion = inject(SesionService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
+
+  /** El guard manda acá con ?volverA=... para devolver al usuario a donde iba. */
+  protected readonly volverA = this.ruta.snapshot.queryParamMap.get('volverA');
 
   readonly enviando = signal(false);
   readonly error = signal<string | null>(null);
@@ -49,9 +53,7 @@ export class LoginComponent {
     this.api.iniciarSesion(email, password).subscribe({
       next: (sesion) => {
         this.sesion.iniciar(sesion);
-        // El guard manda acá con ?volverA=... para devolver al usuario a donde iba.
-        const volverA = this.ruta.snapshot.queryParamMap.get('volverA');
-        this.router.navigateByUrl(volverA ?? '/');
+        this.router.navigateByUrl(this.volverA ?? '/');
       },
       error: (respuesta: HttpErrorResponse) => {
         this.enviando.set(false);

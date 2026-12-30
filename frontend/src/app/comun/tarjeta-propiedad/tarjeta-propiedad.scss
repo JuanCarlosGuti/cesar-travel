@@ -109,9 +109,19 @@
 }
 
 .datos {
-  color: rgba($Dark, 0.55);
+  color: rgba($Dark, 0.7);
   font-size: 0.82rem;
   margin: 0;
+}
+
+.precio {
+  color: $Dark;
+  font-size: 0.88rem;
+  margin: 4px 0 0;
+
+  strong {
+    font-size: 1.15rem;
+  }
 }
 
 .ver {

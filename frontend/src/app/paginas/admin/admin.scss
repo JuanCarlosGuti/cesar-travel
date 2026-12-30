@@ -47,7 +47,7 @@
 
   dt {
     font-size: 0.8rem;
-    color: rgba($Dark, 0.65);
+    color: rgba($Dark, 0.7);
   }
 
   dd {
@@ -61,7 +61,7 @@
       font-family: inherit;
       font-size: 0.85rem;
       font-weight: 400;
-      color: rgba($Dark, 0.6);
+      color: rgba($Dark, 0.7);
     }
   }
 }
@@ -82,7 +82,7 @@
   padding: 10px 14px;
   font: inherit;
   font-weight: 600;
-  color: rgba($Dark, 0.65);
+  color: rgba($Dark, 0.7);
   cursor: pointer;
   white-space: nowrap;
 
@@ -128,7 +128,7 @@ th {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
   padding: 12px 14px;
   border-bottom: 1px solid rgba($Dark, 0.1);
 }
@@ -150,7 +150,7 @@ tr.bloqueado td {
 
 .secundario {
   display: block;
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
   font-size: 0.8rem;
   margin-top: 2px;
 }
@@ -233,7 +233,7 @@ tr.bloqueado td {
 
 .vacio {
   text-align: center;
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
   padding: 28px;
 }
 

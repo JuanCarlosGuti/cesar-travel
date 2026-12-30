@@ -107,6 +107,26 @@
         </label>
 
         <label class="campo campo-ancho">
+          <span>Precio por noche, en pesos</span>
+          <input
+            type="number"
+            inputmode="numeric"
+            min="10000"
+            max="10000000"
+            step="1000"
+            formControlName="precioPorNoche"
+            placeholder="180000"
+          />
+          @if (
+            formulario.controls.precioPorNoche.touched && formulario.controls.precioPorNoche.invalid
+          ) {
+            <small class="error-campo">
+              Escribe un precio entre $10.000 y $10.000.000, sin puntos ni decimales.
+            </small>
+          }
+        </label>
+
+        <label class="campo campo-ancho">
           <span>Dirección</span>
           <input
             type="text"

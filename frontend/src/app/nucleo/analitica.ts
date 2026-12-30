@@ -17,7 +17,10 @@ declare global {
  */
 @Injectable({ providedIn: 'root' })
 export class AnaliticaService {
-  evento(nombre: 'ver_ficha' | 'reserva_demo' | 'clic_crear_code', props?: Propiedades): void {
+  evento(
+    nombre: 'ver_ficha' | 'reserva_demo' | 'probar_demo' | 'clic_crear_code',
+    props?: Propiedades,
+  ): void {
     window.plausible?.(nombre, props ? { props } : undefined);
   }
 }

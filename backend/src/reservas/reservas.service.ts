@@ -93,6 +93,7 @@ export class ReservasService {
         entrada: datos.entrada,
         salida: datos.salida,
         horaLlegada: datos.horaLlegada ?? null,
+        precioPorNoche: propiedad.precioPorNoche ?? null,
       }),
     );
   }

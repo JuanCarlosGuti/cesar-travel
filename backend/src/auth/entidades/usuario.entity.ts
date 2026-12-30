@@ -42,6 +42,13 @@ export class Usuario {
   @Column({ type: 'varchar', nullable: true })
   politicaVersion: string | null;
 
+  /**
+   * Solo en las cuentas de prueba (botones "Probar como…"): cuándo se borra sola. Null en
+   * las de verdad. Ver DemoService.
+   */
+  @Column({ type: Date, nullable: true })
+  pruebaVence: Date | null;
+
   get nombreCompleto(): string {
     return `${this.nombre} ${this.apellido}`.trim();
   }

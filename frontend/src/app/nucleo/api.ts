@@ -49,6 +49,11 @@ export class ApiService {
     return this.http.post<Sesion>('/api/auth/login', { email, password });
   }
 
+  /** Entra con una cuenta desechable, sin registrarse. */
+  entrarAProbar(papel: 'huesped' | 'anfitrion'): Observable<Sesion> {
+    return this.http.post<Sesion>('/api/demo/entrar', { papel });
+  }
+
   // Catálogo ---------------------------------------------------------------
 
   departamentos(): Observable<Departamento[]> {

@@ -12,7 +12,7 @@
     margin: 0 0 20px;
   }
 
-  a {
+  a:not(.boton) {
     color: $colorAccent;
     font-weight: 600;
   }
@@ -38,7 +38,7 @@
   }
 
   dt {
-    color: rgba($Dark, 0.6);
+    color: rgba($Dark, 0.7);
   }
 
   dd {

@@ -153,7 +153,9 @@ no es el despliegue de producción.
   el HTML (para WhatsApp y redes) y con datos estructurados de schema.org; hay
   `robots.txt` y `sitemap.xml`, y las rutas que no existen responden 404.
 - **Analítica** con Plausible, sin cookies: visitas y los eventos `ver_ficha`,
-  `reserva_demo` y `clic_crear_code`.
+  `reserva_demo`, `probar_demo` y `clic_crear_code`.
+- **Probar sin registrarse**: desde «Iniciar sesión» se entra con un clic como huésped o como
+  anfitrión, con una cuenta desechable que se borra a las 24 horas.
 
 ## Estructura
 

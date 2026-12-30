@@ -23,7 +23,7 @@
 }
 
 .cargando {
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
 }
 
 .alerta,
@@ -105,7 +105,7 @@
   // El municipio arranca bloqueado hasta que se elige un departamento.
   select:disabled {
     background: rgba($Dark, 0.05);
-    color: rgba($Dark, 0.45);
+    color: rgba($Dark, 0.7);
     cursor: not-allowed;
   }
 }
@@ -127,7 +127,7 @@
   font-size: 0.8rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba($Dark, 0.55);
+  color: rgba($Dark, 0.7);
   font-weight: 700;
 }
 
@@ -205,7 +205,7 @@
   }
 
   small {
-    color: rgba($Dark, 0.6);
+    color: rgba($Dark, 0.7);
   }
 }
 

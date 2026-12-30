@@ -55,6 +55,19 @@
   max-width: 56ch;
 }
 
+.probar {
+  color: rgba($light, 0.85);
+  font-size: 0.95rem;
+  margin: 20px 0 0;
+
+  a {
+    color: $colorPpal;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Secciones
 // ---------------------------------------------------------------------------
@@ -79,7 +92,7 @@
   }
 
   p {
-    color: rgba($Dark, 0.65);
+    color: rgba($Dark, 0.7);
     margin: 0;
   }
 }
@@ -161,7 +174,7 @@
   background-color: rgba($light, 0.7);
   border: 1px dashed rgba($Dark, 0.18);
   border-radius: 12px;
-  color: rgba($Dark, 0.65);
+  color: rgba($Dark, 0.7);
   margin: 0;
   padding: 28px;
   text-align: center;

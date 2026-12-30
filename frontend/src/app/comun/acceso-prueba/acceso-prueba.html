@@ -1,0 +1,19 @@
+<section class="prueba" aria-labelledby="titulo-prueba">
+  <h2 id="titulo-prueba" class="prueba__titulo">Pruébalo sin crear cuenta</h2>
+  <p class="prueba__texto">Entras con un clic y lo que hagas se borra en 24 horas.</p>
+
+  <div class="prueba__botones">
+    <button type="button" class="prueba__boton" [disabled]="entrando()" (click)="entrar('huesped')">
+      <strong>Como huésped</strong>
+      <span>Busca y reserva</span>
+    </button>
+    <button type="button" class="prueba__boton" [disabled]="entrando()" (click)="entrar('anfitrion')">
+      <strong>Como anfitrión</strong>
+      <span>Recibe reservas y mensajes</span>
+    </button>
+  </div>
+
+  @if (error(); as mensaje) {
+    <p class="prueba__error" role="alert">{{ mensaje }}</p>
+  }
+</section>

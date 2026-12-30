@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { RouterLink } from '@angular/router';
 import { EstrellasComponent } from '../estrellas/estrellas';
 import { PropiedadResumen } from '../../nucleo/modelos';
+import { PesosPipe } from '../../nucleo/precio';
 import { ubicacionCompleta } from '../../nucleo/ubicacion';
 
 @Component({
   selector: 'app-tarjeta-propiedad',
-  imports: [RouterLink, EstrellasComponent],
+  imports: [RouterLink, EstrellasComponent, PesosPipe],
   templateUrl: './tarjeta-propiedad.html',
   styleUrl: './tarjeta-propiedad.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

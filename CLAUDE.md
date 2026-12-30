@@ -43,6 +43,14 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   una cuenta ADMIN. `repartirCatalogoDemo()` pasó a cada uno lo suyo en producción
   (05/10/2026) y después no hace nada; no le da alojamientos a un correo que ya existía
   (los correos están en este repo público y alguien pudo registrarse antes).
+- **Precio por noche** (`precioPorNoche`, pesos enteros, null en lo viejo): los del catálogo
+  de demo son de ejemplo y viven en `datos-demo.ts`; `ponerPreciosDemo()` se los puso a lo ya
+  sembrado en producción. La reserva guarda el precio que había al reservar.
+- **Probar sin registrarse** (`src/demo`, `POST /api/demo/entrar`): cada visitante recibe una
+  cuenta propia y desechable (`Usuario.pruebaVence`), sin contraseña utilizable, que se borra
+  a las 24 h con todo lo suyo. Nunca una cuenta compartida: unos leerían lo que escriben
+  otros. Lo que publica no sale en catálogo, ficha ajena, buscador ni sitemap: una consulta
+  pública nueva de alojamientos tiene que excluirlo también.
 - Frontend Angular 20 **standalone + signals**, rutas con `loadComponent` (lazy), `@if`/`@for`
   (nunca `*ngIf`/`*ngFor`), `input()`/`output()` como funciones, OnPush.
 - El backend sirve el build de Angular (un proceso, un puerto): `useStaticAssets` los
@@ -59,8 +67,8 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   tienen límite de intentos por IP (`@nestjs/throttler`).
 - El sitio es una **demo de portafolio**: los alojamientos del seed son ficticios y un aviso
   fijo bajo el header lo dice (`app.html`). No quitarlo mientras el catálogo no sea real.
-  La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp), no
-  en el aviso: el usuario no quiere nada invasivo.
+  La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp) y al
+  final del menú del celular, no en el aviso: el usuario no quiere nada invasivo.
 - **Datos personales (Ley 1581)**: `/legales/politica-de-datos` y `/legales/terminos` (texto
   en sus plantillas, marcado REVISAR CON ABOGADO). El registro exige `aceptaPolitica: true` y
   guarda `politicaAceptadaEn` y `politicaVersion` (`auth/politica.ts`): si la política
@@ -69,10 +77,10 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (borra sus alojamientos a mano, porque la relación es SET NULL, y lo demás cae por
   CASCADE). Un ADMIN no se elimina a sí mismo.
 - **Analítica**: Plausible, sin cookies. Solo se carga si existe `PLAUSIBLE_DOMINIO`
-  (deploy.yml); los eventos (`nucleo/analitica.ts`) son `ver_ficha`, `reserva_demo` y
-  `clic_crear_code`, y en Plausible hay que crearlos como goals para verlos.
+  (deploy.yml); los eventos (`nucleo/analitica.ts`) son `ver_ficha`, `reserva_demo`,
+  `probar_demo` y `clic_crear_code`, y en Plausible hay que crearlos como goals para verlos.
 - **Datos estructurados** (schema.org) por ficha y en la home, desde `SpaController`. Sin
-  `aggregateRating` ni `offers` (no hay reseñas reales ni precio), y la descripción dice que
+  `aggregateRating` ni `offers` (sin reseñas reales y con precios de ejemplo), y la descripción dice que
   el alojamiento es de demostración.
 - **Lint en CI**: backend (`lint:revisar`, sin --fix) y frontend (angular-eslint, `lint`)
   corren antes de las pruebas; un error frena el despliegue.

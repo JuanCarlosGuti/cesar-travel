@@ -105,6 +105,10 @@
   text-align: center;
 }
 
+.menu__negocio {
+  display: none;
+}
+
 // Botones sin sesión --------------------------------------------------------
 
 .boton {
@@ -272,5 +276,16 @@
 
   .salir {
     margin-left: auto;
+  }
+
+  .menu__negocio {
+    display: block;
+    margin-top: 6px;
+    padding: 12px 4px 4px;
+    color: rgba($colorFondo, 0.85);
+    font-size: 0.85rem;
+    text-align: center;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }

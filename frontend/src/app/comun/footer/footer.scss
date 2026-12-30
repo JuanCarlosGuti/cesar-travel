@@ -41,13 +41,25 @@
   text-decoration: underline;
 }
 
-@include breakpoint-down('small') {
-  .pie__texto {
-    font-size: 0.75rem;
+// En celular va al final de la página y no fijo: fijo le quitaba 55 px a una pantalla
+// pequeña y no dejaba espacio para el crédito ni el contacto.
+@include breakpoint-down('medium') {
+  .pie {
+    position: static;
+    height: auto;
   }
 
-  // En celular no caben tres bloques: el crédito ya está en el aviso de demo de arriba.
-  .pie__texto:last-child {
-    display: none;
+  .pie__interior {
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 18px;
+    padding-bottom: 18px;
+    text-align: center;
+  }
+
+  // Más alto que el texto, para acertarle con el dedo.
+  .pie__texto a {
+    display: inline-block;
+    padding: 6px 2px;
   }
 }

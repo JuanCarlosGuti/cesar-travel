@@ -12,6 +12,11 @@
   padding-top: $navbar-h;
   padding-bottom: $footer-h;
   min-height: 100vh;
+
+  // En celular el footer no es fijo (ver footer.scss): no hay nada que reservar.
+  @include breakpoint-down('medium') {
+    padding-bottom: 0;
+  }
 }
 
 .aviso-demo {
@@ -27,8 +32,11 @@
   text-align: center;
 
   a {
-    color: $colorAccent;
+    // Noche subrayado: terracota sobre Arena no llega al contraste mínimo (4,2:1).
+    color: $Dark;
     font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 }
 

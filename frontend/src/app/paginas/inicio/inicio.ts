@@ -12,6 +12,7 @@ import { BuscadorComponent } from '../../comun/buscador/buscador';
 import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
+import { SesionService } from '../../nucleo/sesion';
 import { Categoria, PropiedadResumen, ResumenResenas } from '../../nucleo/modelos';
 
 const POR_PAGINA = 8;
@@ -36,6 +37,7 @@ function mezclar<T>(elementos: T[]): T[] {
 export class InicioComponent {
   private readonly api = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
+  protected readonly sesion = inject(SesionService);
 
   protected readonly categorias = signal<Categoria[]>([]);
   /** Ya vienen mezcladas: el orden se fija una sola vez, al cargar. */

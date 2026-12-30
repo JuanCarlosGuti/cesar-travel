@@ -13,7 +13,11 @@ import { Categoria } from '../src/catalogo/entidades/categoria.entity';
 import { Departamento } from '../src/catalogo/entidades/departamento.entity';
 import { Municipio } from '../src/catalogo/entidades/municipio.entity';
 import { ChatModule } from '../src/chat/chat.module';
+import { DemoModule } from '../src/demo/demo.module';
+import { DemoService, TITULO_DE_MUESTRA } from '../src/demo/demo.service';
 import { entidades } from '../src/database/entidades';
+import { ANFITRIONES_DEMO } from '../src/database/datos-demo';
+import { Propiedad } from '../src/propiedades/entidades/propiedad.entity';
 import { PropiedadesModule } from '../src/propiedades/propiedades.module';
 import { ResenasModule } from '../src/resenas/resenas.module';
 import { Reserva } from '../src/reservas/entidades/reserva.entity';
@@ -34,6 +38,7 @@ describe('Reglas de negocio (e2e)', () => {
   let propiedadId: number;
   let reservas: Repository<Reserva>;
   let usuarios: Repository<Usuario>;
+  let demo: DemoService;
 
   const fecha = (diasDesdeHoy: number): string => {
     const dia = new Date();
@@ -59,6 +64,7 @@ describe('Reglas de negocio (e2e)', () => {
         ResenasModule,
         ChatModule,
         AdminModule,
+        DemoModule,
       ],
     }).compile();
 
@@ -100,6 +106,7 @@ describe('Reglas de negocio (e2e)', () => {
     tokenOtro = otro.body.token;
     reservas = nest.get<Repository<Reserva>>(getRepositoryToken(Reserva));
     usuarios = nest.get<Repository<Usuario>>(getRepositoryToken(Usuario));
+    demo = nest.get(DemoService);
 
     // Catálogo mínimo, creado a mano: el seed de demostración no participa de las pruebas.
     const departamentos = nest.get<Repository<Departamento>>(
@@ -522,6 +529,160 @@ describe('Reglas de negocio (e2e)', () => {
         .set('Authorization', `Bearer ${tokenAdmin}`)
         .send({ password: 'password123' })
         .expect(409);
+    });
+  });
+
+  describe('precio por noche', () => {
+    const datos = async () => {
+      const { body } = await servidor.get(`/api/propiedades/${propiedadId}`);
+      return {
+        titulo: body.titulo,
+        descripcion: body.descripcion,
+        direccion: body.direccion,
+        habitaciones: body.habitaciones,
+        banos: body.banos,
+        categoriaId: body.categoria.id,
+        municipioId: body.municipio.id,
+        caracteristicaIds: body.caracteristicas.map(
+          (c: { id: number }) => c.id,
+        ),
+      };
+    };
+    const editar = async (cambio: object) =>
+      servidor
+        .put(`/api/propiedades/${propiedadId}`)
+        .set('Authorization', `Bearer ${tokenAnfitrion}`)
+        .send({ ...(await datos()), ...cambio });
+
+    it('lo guarda, lo muestra y lo conserva si una edición no lo manda', async () => {
+      expect((await editar({ precioPorNoche: 200_000 })).status).toBe(200);
+      expect((await editar({})).body.precioPorNoche).toBe(200_000);
+      const { body } = await servidor.get('/api/propiedades').expect(200);
+      expect(body[0].precioPorNoche).toBe(200_000);
+    });
+
+    it('rechaza precios absurdos', async () => {
+      expect((await editar({ precioPorNoche: 500 })).status).toBe(400);
+      expect((await editar({ precioPorNoche: 200_000.5 })).status).toBe(400);
+    });
+
+    it('la reserva guarda el total y no cambia si el precio sube después', async () => {
+      const visitante = await servidor
+        .post('/api/demo/entrar')
+        .send({ papel: 'huesped' })
+        .expect(201);
+      const reserva = await servidor
+        .post('/api/reservas')
+        .set('Authorization', `Bearer ${visitante.body.token}`)
+        .send({ propiedadId, entrada: fecha(200), salida: fecha(203) })
+        .expect(201);
+      expect(reserva.body).toMatchObject({ noches: 3, total: 600_000 });
+
+      await editar({ precioPorNoche: 300_000 });
+      const mias = await servidor
+        .get('/api/reservas/mias')
+        .set('Authorization', `Bearer ${visitante.body.token}`)
+        .expect(200);
+      expect(mias.body[0].total).toBe(600_000);
+    });
+  });
+
+  describe('entrar a probar sin registrarse', () => {
+    const entrar = async (papel: string) =>
+      (await servidor.post('/api/demo/entrar').send({ papel }).expect(201))
+        .body as { id: number; token: string; email: string; prueba: boolean };
+
+    it('solo acepta huésped o anfitrión', async () => {
+      await servidor
+        .post('/api/demo/entrar')
+        .send({ papel: 'ADMIN' })
+        .expect(400);
+    });
+
+    it('cada visitante recibe su propia cuenta, sin permisos de más', async () => {
+      const uno = await entrar('huesped');
+      const dos = await entrar('huesped');
+      expect(uno.id).not.toBe(dos.id);
+      expect(uno.prueba).toBe(true);
+      await servidor
+        .get('/api/admin/resumen')
+        .set('Authorization', `Bearer ${uno.token}`)
+        .expect(403);
+      expect((await usuarios.findOneByOrFail({ id: uno.id })).rol).toBe('USER');
+    });
+
+    it('nadie entra a esa cuenta con contraseña', async () => {
+      const visitante = await entrar('huesped');
+      await servidor
+        .post('/api/auth/login')
+        .send({ email: visitante.email, password: 'sin-contrasena' })
+        .expect(401);
+    });
+
+    it('el anfitrión encuentra su panel con datos que nadie más ve, y a las 24 h se borra', async () => {
+      // El catálogo de demostración, con su dueña ficticia.
+      const duenia = await usuarios.save(
+        usuarios.create({
+          nombre: 'Marta',
+          apellido: 'Demo',
+          email: ANFITRIONES_DEMO[0].email,
+          password: 'x',
+        }),
+      );
+      const { body: base } = await servidor.get(
+        `/api/propiedades/${propiedadId}`,
+      );
+      const muestra = await servidor
+        .post('/api/propiedades')
+        .set('Authorization', `Bearer ${tokenAnfitrion}`)
+        .send({
+          titulo: TITULO_DE_MUESTRA,
+          descripcion: 'x',
+          direccion: 'x',
+          habitaciones: 1,
+          banos: 1,
+          precioPorNoche: 100_000,
+          categoriaId: base.categoria.id,
+          municipioId: base.municipio.id,
+          caracteristicaIds: base.caracteristicas.map(
+            (c: { id: number }) => c.id,
+          ),
+        })
+        .expect(201);
+      const propiedades = usuarios.manager.getRepository(Propiedad);
+      await propiedades.update(muestra.body.id as number, { duenio: duenia });
+
+      const publicas = async () => {
+        const { body } = await servidor.get('/api/propiedades').expect(200);
+        return (body as unknown[]).length;
+      };
+      const antes = await publicas();
+      const visitante = await entrar('anfitrion');
+      const conSesion = (ruta: string) =>
+        servidor
+          .get(ruta)
+          .set('Authorization', `Bearer ${visitante.token}`)
+          .expect(200);
+
+      const mias = await conSesion(`/api/propiedades/duenio/${visitante.id}`);
+      expect(mias.body).toHaveLength(1);
+      const id = mias.body[0].id as number;
+      expect(
+        (await conSesion(`/api/reservas/propiedad/${id}`)).body,
+      ).toHaveLength(1);
+      expect((await conSesion('/api/chats/sin-leer')).body.sinLeer).toBe(1);
+
+      // Ella la ve; el resto, no.
+      await conSesion(`/api/propiedades/${id}`);
+      await servidor.get(`/api/propiedades/${id}`).expect(404);
+      expect(await publicas()).toBe(antes);
+
+      await usuarios.update(visitante.id, { pruebaVence: new Date(0) });
+      await demo.borrarVencidas();
+      expect(await usuarios.existsBy({ id: visitante.id })).toBe(false);
+      expect(await propiedades.existsBy({ id })).toBe(false);
+      // Las cuentas de verdad siguen ahí.
+      expect(await usuarios.existsBy({ email: 'ana@test.co' })).toBe(true);
     });
   });
 

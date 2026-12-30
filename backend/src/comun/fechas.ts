@@ -22,3 +22,10 @@ export function hoyEnColombia(): string {
 export function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000);
 }
+
+/** La fecha que queda a `dias` de otra, en yyyy-MM-dd. */
+export function sumarDias(fecha: string, dias: number): string {
+  return new Date(Date.parse(fecha) + dias * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}

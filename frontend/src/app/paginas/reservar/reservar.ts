@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
+import { PesosPipe } from '../../nucleo/precio';
 import { PropiedadDetalle, RangoOcupado, Reserva } from '../../nucleo/modelos';
 
 const MESES = [
@@ -66,7 +67,7 @@ function mensajeDelServidor(err: HttpErrorResponse): string | null {
 @Component({
   selector: 'app-reservar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PesosPipe],
   templateUrl: './reservar.html',
   styleUrl: './reservar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -231,6 +232,8 @@ export class ReservarComponent {
         next: (reserva) => {
           this.enviando.set(false);
           this.confirmada.set(reserva);
+          // En celular el botón queda abajo: sin subir, "Reserva registrada" no se veía.
+          window.scrollTo(0, 0);
           this.analitica.evento('reserva_demo', { municipio: reserva.propiedad.municipio.nombre });
         },
         error: (err: HttpErrorResponse) => {

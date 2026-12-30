@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import type { Request, Response } from 'express';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { aDetalle, imagenesOrdenadas } from '../propiedades/dto/propiedad.dto';
 import { Propiedad } from '../propiedades/entidades/propiedad.entity';
 
@@ -12,6 +12,9 @@ import { Propiedad } from '../propiedades/entidades/propiedad.entity';
 export const CARPETA_PUBLICA = join(__dirname, '..', '..', 'public');
 
 const MARCA = 'Del Valle al Mar';
+
+/** Vista previa de la portada y las páginas sin foto propia (frontend/public, 1200×630). */
+const IMAGEN_PORTADA = '/compartir.jpg';
 
 /*
  * Rutas que existen en la SPA (frontend/src/app/app.routes.ts; si se agrega una allá,
@@ -103,6 +106,8 @@ export class SpaController {
     const origen = origenDe(req);
     const propiedades = await this.propiedades.find({
       select: { id: true },
+      // Las de cuentas de prueba no son públicas (ver DemoService).
+      where: { duenio: { pruebaVence: IsNull() } },
       order: { id: 'ASC' },
     });
     const urls = [
@@ -137,7 +142,7 @@ export class SpaController {
       const propiedad = await this.propiedades.findOneBy({
         id: Number(detalle[1]),
       });
-      if (propiedad) {
+      if (propiedad && !propiedad.duenio?.pruebaVence) {
         this.enviar(req, res, 200, {
           titulo: `${propiedad.titulo} · ${MARCA}`,
           descripcion: resumir(propiedad.descripcion),
@@ -207,7 +212,8 @@ function origenDe(req: Request): string {
 
 /*
  * Datos estructurados (schema.org) para buscadores. Sin `aggregateRating` ni `offers`:
- * no hay reseñas reales ni precio, y declararlos sería inventarlos. La descripción dice
+ * no hay reseñas reales y el precio es de ejemplo; declararlos sería ofrecer algo que no
+ * se vende. La descripción dice
  * que el alojamiento es de demostración, para que nadie lo tome por un anuncio real si
  * un buscador la muestra.
  */
@@ -317,7 +323,9 @@ function conMetadatos(
     /<meta\s+name="description"\s+content="([^"]*)"/.exec(html)?.[1] ??
     '';
   const url = origen + ruta;
-  const imagen = meta?.imagen ? absoluta(meta.imagen, origen) : null;
+  // Un 404 no se comparte: va sin imagen.
+  const rutaImagen = meta?.imagen ?? (meta?.noindex ? null : IMAGEN_PORTADA);
+  const imagen = rutaImagen ? absoluta(rutaImagen, origen) : null;
 
   const etiquetas = [
     meta?.noindex

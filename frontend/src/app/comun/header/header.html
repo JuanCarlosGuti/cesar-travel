@@ -57,6 +57,14 @@
           <a routerLink="/login" class="boton">Iniciar sesión</a>
         </div>
       }
+      <!-- Solo en el menú desplegable; en escritorio el contacto está en el pie, a la vista. -->
+      <a
+        class="menu__negocio"
+        [href]="whatsapp"
+        target="_blank"
+        rel="noopener"
+        (click)="analitica.evento('clic_crear_code', { destino: 'whatsapp_menu' })"
+      >¿Quieres una página así para tu negocio?</a>
     </nav>
   </div>
 </header>

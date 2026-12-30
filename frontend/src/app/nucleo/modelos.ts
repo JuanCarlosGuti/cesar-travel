@@ -43,6 +43,8 @@ export interface PropiedadResumen {
   direccion: string;
   habitaciones: number;
   banos: number;
+  /** En pesos; null en lo publicado antes de que se pidiera el precio. */
+  precioPorNoche: number | null;
   categoria: Categoria;
   municipio: Municipio;
   imagenPortada: string | null;
@@ -65,6 +67,8 @@ export interface Sesion {
   apellido: string;
   email: string;
   rol: 'USER' | 'ADMIN';
+  /** Cuenta de prueba, sin contraseña, que se borra sola a las 24 h. */
+  prueba?: boolean;
   token: string;
 }
 
@@ -73,6 +77,9 @@ export interface Reserva {
   entrada: string;
   salida: string;
   horaLlegada: string | null;
+  noches: number;
+  /** Con el precio que había al reservar; null si el alojamiento no tenía. */
+  total: number | null;
   propiedad: {
     id: number;
     titulo: string;

@@ -22,4 +22,11 @@ export class Reserva {
 
   @Column({ type: 'varchar', nullable: true })
   horaLlegada: string | null;
+
+  /**
+   * El precio que tenía el alojamiento al reservar. Se guarda aquí y no se lee de la
+   * propiedad: si el anfitrión lo cambia después, el total de esta reserva no se mueve.
+   */
+  @Column({ type: 'int', nullable: true })
+  precioPorNoche: number | null;
 }

@@ -59,6 +59,8 @@ export interface UsuarioResponse {
   apellido: string;
   email: string;
   rol: string;
+  /** Cuenta de prueba, de las que se borran solas: sin contraseña ni datos reales. */
+  prueba: boolean;
 }
 
 export interface SesionResponse extends UsuarioResponse {

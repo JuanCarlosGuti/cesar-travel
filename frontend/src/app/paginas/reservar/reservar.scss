@@ -169,7 +169,7 @@
 
   strong {
     display: block;
-    color: $colorAccent;
+    color: $Dark;
     margin-bottom: 6px;
     font-size: 0.92rem;
   }
@@ -205,7 +205,7 @@
     em {
       font-style: normal;
       font-weight: 400;
-      color: rgba($Dark, 0.55);
+      color: rgba($Dark, 0.7);
     }
   }
 
@@ -231,6 +231,31 @@
   margin: 18px 0 0;
   color: $colorSupport;
   font-weight: 600;
+}
+
+.total {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background-color: $colorFondo;
+  color: $Dark;
+
+  p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 0 0 4px;
+  }
+
+  strong {
+    font-size: 1.25rem;
+  }
+
+  small {
+    font-size: 0.82rem;
+  }
 }
 
 .error {
@@ -354,7 +379,7 @@
   }
 
   dt {
-    color: rgba($Dark, 0.6);
+    color: rgba($Dark, 0.7);
     font-size: 0.9rem;
   }
 

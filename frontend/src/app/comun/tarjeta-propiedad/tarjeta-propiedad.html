@@ -30,6 +30,10 @@
       {{ propiedad().banos }} {{ propiedad().banos === 1 ? 'baño' : 'baños' }}
     </p>
 
+    @if (propiedad().precioPorNoche; as precio) {
+      <p class="precio"><strong>{{ precio | pesos }}</strong> por noche</p>
+    }
+
     <a class="ver" [routerLink]="['/propiedades', propiedad().id]">Ver detalle</a>
   </div>
 </article>

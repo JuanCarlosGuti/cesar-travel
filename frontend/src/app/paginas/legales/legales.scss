@@ -34,13 +34,14 @@
   }
 
   a {
-    color: $colorAccent;
+    color: $colorClaro;
     font-weight: 600;
+    text-decoration: underline;
   }
 }
 
 .antetitulo {
-  color: $colorPpal;
+  color: $colorClaro;
   font-weight: 700;
   font-size: 0.8rem;
   letter-spacing: 2px;
@@ -49,7 +50,7 @@
 }
 
 .vigencia {
-  color: rgba($Dark, 0.6);
+  color: rgba($Dark, 0.7);
   font-size: 0.9rem;
   margin-bottom: 24px !important;
 }

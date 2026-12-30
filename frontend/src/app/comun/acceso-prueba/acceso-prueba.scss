@@ -1,0 +1,74 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+
+.prueba {
+  margin-bottom: 24px;
+  padding: 18px;
+  border-radius: 10px;
+  background-color: rgba($colorClaro, 0.08);
+  text-align: center;
+}
+
+.prueba__titulo {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  color: $Dark;
+}
+
+.prueba__texto {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  color: rgba($Dark, 0.75);
+}
+
+.prueba__botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.prueba__boton {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  border: 1px solid $colorClaro;
+  border-radius: 8px;
+  background-color: $light;
+  color: $Dark;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+
+  strong {
+    font-size: 0.95rem;
+  }
+
+  span {
+    font-size: 0.78rem;
+  }
+
+  &:hover {
+    background-color: rgba($colorClaro, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 3px solid rgba($colorClaro, 0.5);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+}
+
+.prueba__error {
+  margin: 12px 0 0;
+  color: $colorAccent;
+  font-size: 0.85rem;
+  font-weight: 600;
+}

@@ -5,6 +5,13 @@
     <p class="bajada">Fincas, cabañas y casas — del Cesar a La Guajira.</p>
 
     <app-buscador />
+
+    @if (!sesion.autenticado()) {
+      <p class="probar">
+        ¿Quieres ver cómo funciona por dentro?
+        <a routerLink="/login">Pruébalo sin crear cuenta</a>
+      </p>
+    }
   </div>
 </section>
 

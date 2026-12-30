@@ -68,7 +68,9 @@ export class CatalogoController {
 
     if (conPropiedades === 'true') {
       consulta.andWhere(
-        'EXISTS (SELECT 1 FROM propiedades p WHERE p."municipioId" = municipio.id)',
+        // Sin las de cuentas de prueba, que el buscador tampoco muestra (DemoService).
+        'EXISTS (SELECT 1 FROM propiedades p LEFT JOIN usuarios u ON u.id = p."duenioId" ' +
+          'WHERE p."municipioId" = municipio.id AND u."pruebaVence" IS NULL)',
       );
     }
 
