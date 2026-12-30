@@ -5,7 +5,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, Repository } from 'typeorm';
+import {
+  FindOptionsWhere,
+  In,
+  LessThanOrEqual,
+  MoreThanOrEqual,
+  Repository,
+} from 'typeorm';
 import sharp from 'sharp';
 import { UsuarioAutenticado } from '../comun/jwt.guard';
 import { Usuario } from '../auth/entidades/usuario.entity';
@@ -29,6 +35,19 @@ export const TAMANIO_MAXIMO_BYTES = 8 * 1024 * 1024;
 const ANCHO_MAXIMO_PX = 1600;
 const CALIDAD_WEBP = 82;
 
+export type OrdenCatalogo = 'precio_asc' | 'precio_desc';
+
+export interface FiltrosCatalogo {
+  categoriaId?: number;
+  municipioId?: number;
+  /** Alojamientos donde caben al menos estas personas. */
+  personas?: number;
+  precioMax?: number;
+  /** Ids de servicios: tiene que ofrecerlos todos. */
+  servicios?: number[];
+  orden?: OrdenCatalogo;
+}
+
 @Injectable()
 export class PropiedadesService {
   constructor(
@@ -44,23 +63,35 @@ export class PropiedadesService {
     @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
   ) {}
 
-  async buscar(filtros: {
-    categoriaId?: number;
-    municipioId?: number;
-  }): Promise<Propiedad[]> {
-    const where: Record<string, unknown> = {};
+  async buscar(filtros: FiltrosCatalogo): Promise<Propiedad[]> {
+    const where: FindOptionsWhere<Propiedad> = {};
     if (filtros.categoriaId) {
       where.categoria = { id: filtros.categoriaId };
     }
     if (filtros.municipioId) {
       where.municipio = { id: filtros.municipioId };
     }
+    // Sin precio o sin capacidad (null) no salen al filtrar por eso: no se sabe si cumplen.
+    if (filtros.personas) {
+      where.capacidad = MoreThanOrEqual(filtros.personas);
+    }
+    if (filtros.precioMax) {
+      where.precioPorNoche = LessThanOrEqual(filtros.precioMax);
+    }
     const encontradas = await this.propiedades.find({
       where,
       order: { id: 'ASC' },
     });
     // Lo que publica una cuenta de prueba solo lo ve ella (ver DemoService).
-    return encontradas.filter((p) => !p.duenio?.pruebaVence);
+    const publicas = encontradas.filter((p) => !p.duenio?.pruebaVence);
+
+    const servicios = filtros.servicios ?? [];
+    const conServicios = publicas.filter((p) =>
+      servicios.every((id) => p.caracteristicas.some((c) => c.id === id)),
+    );
+    return filtros.orden
+      ? ordenarPorPrecio(conServicios, filtros.orden)
+      : conServicios;
   }
 
   async buscarPorId(id: number): Promise<Propiedad> {
@@ -266,6 +297,7 @@ export class PropiedadesService {
     // Si no viene, se conserva el que había: no mandarlo no es pedir que se borre.
     propiedad.precioPorNoche =
       datos.precioPorNoche ?? propiedad.precioPorNoche ?? null;
+    propiedad.capacidad = datos.capacidad ?? propiedad.capacidad ?? null;
     propiedad.normas = datos.normas?.trim() || null;
     propiedad.saludYSeguridad = datos.saludYSeguridad?.trim() || null;
     propiedad.politicaCancelacion = datos.politicaCancelacion?.trim() || null;
@@ -283,4 +315,23 @@ export class PropiedadesService {
       throw new ForbiddenException('No eres el anfitrión de este alojamiento');
     }
   }
+}
+
+/**
+ * Lo que no tiene precio va al final en los dos sentidos. En Node y no con ORDER BY
+ * porque Postgres y SQLite ponen los null en puntas opuestas.
+ */
+function ordenarPorPrecio(
+  propiedades: Propiedad[],
+  orden: OrdenCatalogo,
+): Propiedad[] {
+  const sentido = orden === 'precio_asc' ? 1 : -1;
+  return [...propiedades].sort((a, b) => {
+    if (a.precioPorNoche === null || b.precioPorNoche === null) {
+      return (
+        Number(a.precioPorNoche === null) - Number(b.precioPorNoche === null)
+      );
+    }
+    return (a.precioPorNoche - b.precioPorNoche) * sentido;
+  });
 }

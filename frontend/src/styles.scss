@@ -11,6 +11,17 @@ html {
   font-size: 100%;
   box-sizing: border-box;
   scroll-behavior: smooth;
+  // Header y footer fijos: lo que recibe el foco con el teclado no queda debajo de ellos.
+  scroll-padding: ($navbar-h + 12px) 0 ($footer-h + 12px);
+
+  // En celular el footer no es fijo, pero la ficha tiene la barra de reservar.
+  @include breakpoint-down('medium') {
+    scroll-padding-bottom: 84px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
 }
 
 // border-box heredado: permite que un componente lo cambie puntualmente sin
@@ -38,6 +49,16 @@ a {
 
 .hidden {
   display: none;
+}
+
+// Texto que solo oye quien usa lector de pantalla.
+.solo-lector {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .formError {

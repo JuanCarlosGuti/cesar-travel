@@ -7,42 +7,29 @@ import { Location } from '@angular/common';
 import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
 import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/modelos';
+import { BarraReservaComponent } from '../../comun/barra-reserva/barra-reserva';
+import { CalendarioComponent, Estadia } from '../../comun/calendario/calendario';
+import { problemaDeEstadia } from '../../comun/calendario/reglas';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { AnaliticaService } from '../../nucleo/analitica';
+import { diasEntre, esFecha, fechaCorta, fechaLarga, hoyEnColombia } from '../../nucleo/fechas';
+import { enteroPositivo } from '../../nucleo/filtros';
+import { FotoPipe } from '../../nucleo/foto';
 import { MARCA } from '../../nucleo/titulo';
 import { PesosPipe } from '../../nucleo/precio';
 import { direccionSinMunicipio } from '../../nucleo/ubicacion';
 
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/** Parte un ISO `yyyy-MM-dd` a mano: `new Date(iso)` lo interpreta en UTC y corre un día. */
-function partes(iso: string): { d: number; m: number; a: number } {
-  const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return { d, m, a };
-}
-
-function fechaLarga(iso: string): string {
-  const { d, m, a } = partes(iso);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-
 @Component({
   selector: 'app-detalle',
   standalone: true,
-  imports: [RouterLink, EstrellasComponent, PesosPipe],
+  imports: [
+    RouterLink,
+    BarraReservaComponent,
+    CalendarioComponent,
+    EstrellasComponent,
+    FotoPipe,
+    PesosPipe,
+  ],
   templateUrl: './detalle.html',
   styleUrl: './detalle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +53,13 @@ export class DetalleComponent {
   readonly ocupantes = signal<Ocupante[]>([]);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+
+  /** Fechas elegidas en el calendario (o traídas de la búsqueda); pasan a la reserva. */
+  readonly entrada = signal('');
+  readonly salida = signal('');
+  readonly noches = computed(() =>
+    this.entrada() && this.salida() ? diasEntre(this.entrada(), this.salida()) : 0,
+  );
 
   readonly copiado = signal(false);
   readonly abriendoChat = signal(false);
@@ -166,7 +160,13 @@ export class DetalleComponent {
     this.api
       .disponibilidad(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (r) => this.ocupados.set(r), error: () => this.ocupados.set([]) });
+      .subscribe({
+        next: (r) => {
+          this.ocupados.set(r);
+          this.tomarFechasDeLaUrl();
+        },
+        error: () => this.ocupados.set([]),
+      });
 
     this.api
       .resenasDe(id)
@@ -186,6 +186,18 @@ export class DetalleComponent {
           this.cantidadResenas.set(0);
         },
       });
+  }
+
+  /** Las de la búsqueda, si sirven aquí: un enlace viejo puede traer fechas ya tomadas. */
+  private tomarFechasDeLaUrl(): void {
+    const parametros = this.ruta.snapshot.queryParamMap;
+    const entrada = parametros.get('entrada');
+    const salida = parametros.get('salida');
+    const sirven =
+      esFecha(entrada) &&
+      esFecha(salida) &&
+      !problemaDeEstadia(entrada, salida, hoyEnColombia(), this.ocupados());
+    this.elegirFechas(sirven ? { entrada, salida } : { entrada: '', salida: '' });
   }
 
   /** Los ocupantes son privados: si la API responde 403 la sección simplemente no aparece. */
@@ -276,10 +288,21 @@ export class DetalleComponent {
     this.errorMensaje.set(null);
   }
 
+  elegirFechas({ entrada, salida }: Estadia): void {
+    this.entrada.set(entrada);
+    this.salida.set(salida);
+  }
+
   reservar(): void {
     const p = this.propiedad();
     if (p) {
-      this.router.navigate(['/propiedades', p.id, 'reservar']);
+      this.router.navigate(['/propiedades', p.id, 'reservar'], {
+        queryParams: {
+          entrada: this.entrada() || null,
+          salida: this.salida() || null,
+          personas: enteroPositivo(this.ruta.snapshot.queryParamMap.get('personas')),
+        },
+      });
     }
   }
 
@@ -335,27 +358,8 @@ export class DetalleComponent {
 
   // Formato ----------------------------------------------------------------
 
-  /** "Ocupado del 10 al 15 de septiembre de 2026", evitando repetir mes/año. */
-  rangoLegible(rango: RangoOcupado): string {
-    const e = partes(rango.entrada);
-    const s = partes(rango.salida);
-    if (e.a === s.a && e.m === s.m) {
-      return `Ocupado del ${e.d} al ${s.d} de ${MESES[e.m - 1]} de ${e.a}`;
-    }
-    if (e.a === s.a) {
-      return `Ocupado del ${e.d} de ${MESES[e.m - 1]} al ${s.d} de ${MESES[s.m - 1]} de ${e.a}`;
-    }
-    return `Ocupado del ${fechaLarga(rango.entrada)} al ${fechaLarga(rango.salida)}`;
-  }
-
-  fecha(iso: string): string {
-    return fechaLarga(iso);
-  }
-
-  fechaCorta(iso: string): string {
-    const { d, m } = partes(iso);
-    return `${d} de ${MESES[m - 1]}`;
-  }
+  protected readonly fecha = fechaLarga;
+  protected readonly fechaCorta = fechaCorta;
 
   promedioTexto(): string {
     return this.promedio().toFixed(1).replace('.', ',');

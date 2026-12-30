@@ -9,9 +9,11 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BuscadorComponent } from '../../comun/buscador/buscador';
+import { EsqueletoTarjetasComponent } from '../../comun/esqueleto-tarjetas/esqueleto-tarjetas';
 import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
+import { FotoPipe } from '../../nucleo/foto';
 import { SesionService } from '../../nucleo/sesion';
 import { Categoria, PropiedadResumen, ResumenResenas } from '../../nucleo/modelos';
 
@@ -29,7 +31,14 @@ function mezclar<T>(elementos: T[]): T[] {
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, BuscadorComponent, PaginadorComponent, TarjetaPropiedadComponent],
+  imports: [
+    RouterLink,
+    BuscadorComponent,
+    EsqueletoTarjetasComponent,
+    FotoPipe,
+    PaginadorComponent,
+    TarjetaPropiedadComponent,
+  ],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

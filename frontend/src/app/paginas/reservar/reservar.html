@@ -56,6 +56,12 @@
           <dd>{{ reserva.horaLlegada }}</dd>
         </div>
       }
+      @if (reserva.personas; as n) {
+        <div>
+          <dt>Personas</dt>
+          <dd>{{ n }}</dd>
+        </div>
+      }
       @if (reserva.total; as total) {
         <div>
           <dt>Total de ejemplo</dt>
@@ -81,7 +87,7 @@
     <!-- Resumen de la propiedad ------------------------------------------ -->
     <aside class="tarjeta-propiedad">
       @if (p.imagenes.length) {
-        <img [src]="p.imagenes[0].url" [alt]="p.titulo" class="tarjeta-propiedad__imagen" />
+        <img [src]="p.imagenes[0].url | foto: 720" [alt]="p.titulo" class="tarjeta-propiedad__imagen" />
       }
       <div class="tarjeta-propiedad__datos">
         <span class="tarjeta-propiedad__categoria">{{ p.categoria.titulo }}</span>
@@ -100,6 +106,9 @@
           {{ p.municipio.nombre }}, {{ p.municipio.departamento }}
         </p>
         <p class="tarjeta-propiedad__extra">
+          @if (p.capacidad; as n) {
+            Hasta {{ n }} {{ n === 1 ? 'persona' : 'personas' }} ·
+          }
           {{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }} ·
           {{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}
         </p>
@@ -118,17 +127,14 @@
     <form class="formulario" (submit)="enviar($event)" novalidate>
       <h2>Tus fechas</h2>
 
-      @if (ocupados().length) {
-        <div class="aviso-ocupados">
-          <strong>Fechas ya reservadas</strong>
-          <ul>
-            @for (r of ocupados(); track r.entrada + r.salida) {
-              <li>{{ rangoLegible(r) }}</li>
-            }
-          </ul>
-        </div>
-      }
+      <app-calendario
+        [ocupados]="ocupados()"
+        [entrada]="entrada()"
+        [salida]="salida()"
+        (cambio)="elegirFechas($event)"
+      />
 
+      <!-- Las fechas también se pueden escribir: quien ya las sabe no recorre meses. -->
       <div class="campos">
         <label class="campo">
           <span>Fecha de entrada</span>
@@ -165,13 +171,22 @@
             }
           </select>
         </label>
+
+        @if (p.capacidad) {
+          <label class="campo">
+            <span>Personas</span>
+            <select #cuantas name="personas" (change)="personas.set(+cuantas.value)">
+              @for (n of opcionesPersonas(); track n) {
+                <option [value]="n" [selected]="n === personas()">
+                  {{ n }} {{ n === 1 ? 'persona' : 'personas' }}
+                </option>
+              }
+            </select>
+          </label>
+        }
       </div>
 
-      @if (noches() > 0 && !solapa()) {
-        <p class="noches">
-          {{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }} —
-          del {{ fecha(entrada()) }} al {{ fecha(salida()) }}
-        </p>
+      @if (noches() > 0 && !errorFechas()) {
         @if (p.precioPorNoche; as precio) {
           <div class="total">
             <p>
@@ -184,17 +199,11 @@
       }
 
       @if (errorFechas(); as e) {
-        <p class="error">{{ e }}</p>
-      }
-
-      @if (solapa()) {
-        <p class="error">
-          Esas fechas se cruzan con una reserva existente. Elige otro rango.
-        </p>
+        <p class="error" role="alert">{{ e }}</p>
       }
 
       @if (errorEnvio(); as e) {
-        <p class="error error--servidor">{{ e }}</p>
+        <p class="error error--servidor" role="alert">{{ e }}</p>
       }
 
       <button

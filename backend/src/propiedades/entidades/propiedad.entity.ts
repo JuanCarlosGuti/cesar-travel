@@ -40,6 +40,10 @@ export class Propiedad {
   @Column({ type: 'int', nullable: true })
   precioPorNoche: number | null;
 
+  /** Cuántas personas recibe. Null en lo publicado antes de que se preguntara. */
+  @Column({ type: 'int', nullable: true })
+  capacidad: number | null;
+
   /** Políticas: normas de la casa, salud y seguridad, cancelación. */
   @Column({ type: 'varchar', nullable: true })
   normas: string | null;

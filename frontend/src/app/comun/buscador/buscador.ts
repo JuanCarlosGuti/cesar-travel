@@ -11,19 +11,16 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ApiService } from '../../nucleo/api';
+import { hoyEnColombia } from '../../nucleo/fechas';
 import { Municipio } from '../../nucleo/modelos';
 
-/** Hoy en formato ISO corto — tope mínimo de los dos campos de fecha. */
-function hoyIso(): string {
-  const ahora = new Date();
-  const desfase = ahora.getTimezoneOffset() * 60_000;
-  return new Date(ahora.getTime() - desfase).toISOString().slice(0, 10);
-}
+/** Alcanza para el alojamiento más grande del catálogo. */
+const MAX_PERSONAS = 14;
 
 /**
- * Buscador de la marca: municipio + rango de fechas opcional. Se usa en el hero
- * del inicio y arriba de los resultados, por eso acepta valores iniciales y
- * conserva el `categoriaId` vigente al re-navegar.
+ * Buscador de la marca: municipio, rango de fechas y personas, todo opcional. Se usa en el
+ * hero del inicio y arriba de los resultados, por eso acepta valores iniciales y al buscar
+ * conserva los demás filtros de la URL (tipo, precio, servicios, orden).
  */
 @Component({
   selector: 'app-buscador',
@@ -40,8 +37,7 @@ export class BuscadorComponent {
   readonly municipioInicial = input<number | null>(null);
   readonly desdeInicial = input<string | null>(null);
   readonly hastaInicial = input<string | null>(null);
-  /** Categoría vigente: se preserva al volver a buscar desde los resultados. */
-  readonly categoriaId = input<number | null>(null);
+  readonly personasInicial = input<number | null>(null);
   /** Variante compacta para la cabecera de resultados. */
   readonly compacto = input(false);
 
@@ -51,8 +47,11 @@ export class BuscadorComponent {
   protected readonly municipioId = signal<number | null>(null);
   protected readonly desde = signal<string | null>(null);
   protected readonly hasta = signal<string | null>(null);
+  protected readonly personas = signal<number | null>(null);
 
-  protected readonly hoy = hoyIso();
+  protected readonly opcionesPersonas = Array.from({ length: MAX_PERSONAS }, (_, i) => i + 1);
+
+  protected readonly hoy = hoyEnColombia();
   protected readonly minSalida = computed(() => this.desde() ?? this.hoy);
 
   /** Con la lista vacía no hay "todos" que ofrecer: se dice qué pasa. */
@@ -68,6 +67,7 @@ export class BuscadorComponent {
     effect(() => this.municipioId.set(this.municipioInicial()));
     effect(() => this.desde.set(this.desdeInicial()));
     effect(() => this.hasta.set(this.hastaInicial()));
+    effect(() => this.personas.set(this.personasInicial()));
 
     // Solo destinos con alojamientos publicados: ofrecer los 1.122 municipios del país
     // llevaría a búsquedas vacías en casi todos.
@@ -102,19 +102,22 @@ export class BuscadorComponent {
     this.hasta.set(valor || null);
   }
 
+  protected elegirPersonas(valor: string): void {
+    this.personas.set(Number(valor) || null);
+  }
+
   protected buscar(): void {
-    const parametros: Record<string, string | number> = {};
-    if (this.municipioId()) {
-      parametros['municipioId'] = this.municipioId()!;
-    }
-    if (this.categoriaId()) {
-      parametros['categoriaId'] = this.categoriaId()!;
-    }
     // El rango solo viaja completo: con una sola fecha no hay disponibilidad que calcular.
-    if (this.desde() && this.hasta()) {
-      parametros['desde'] = this.desde()!;
-      parametros['hasta'] = this.hasta()!;
-    }
-    this.router.navigate(['/buscar'], { queryParams: parametros });
+    const conRango = !!this.desde() && !!this.hasta();
+    this.router.navigate(['/buscar'], {
+      // null quita el parámetro de la URL.
+      queryParams: {
+        municipioId: this.municipioId(),
+        desde: conRango ? this.desde() : null,
+        hasta: conRango ? this.hasta() : null,
+        personas: this.personas(),
+      },
+      queryParamsHandling: 'merge',
+    });
   }
 }

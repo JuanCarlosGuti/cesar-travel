@@ -116,6 +116,8 @@ export interface PropiedadDemo {
   banos: number;
   /** Precio de ejemplo, en pesos: verosímil para la zona, no el de un sitio real. */
   precioPorNoche: number;
+  /** Cuántas personas recibe (de ejemplo, como el precio). */
+  capacidad: number;
   categoria: string;
   /** Nombre del municipio o destino; el seed lo resuelve dentro de su departamento. */
   municipio: string;
@@ -132,6 +134,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Apartamento con vista al mar en el Malecón',
     precioPorNoche: 24_0000,
+    capacidad: 4,
     fotos: [
       pexels(12053482),
       pexels(34271104),
@@ -151,6 +154,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa fresca a cuadras de la playa',
     precioPorNoche: 28_0000,
+    capacidad: 6,
     fotos: [
       pexels(7562736),
       pexels(8583599),
@@ -170,6 +174,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña ecológica en la vía a Camarones',
     precioPorNoche: 16_0000,
+    capacidad: 4,
     fotos: [
       pexels(10236126),
       pexels(32859024),
@@ -189,6 +194,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña frente al mar en Palomino',
     precioPorNoche: 29_0000,
+    capacidad: 5,
     fotos: [
       pexels(32830121),
       pexels(33326668),
@@ -208,6 +214,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa entre el río y el mar',
     precioPorNoche: 35_0000,
+    capacidad: 7,
     fotos: [
       pexels(32643806),
       pexels(34277710),
@@ -227,6 +234,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa con jardín tropical y hamacas',
     precioPorNoche: 26_0000,
+    capacidad: 9,
     fotos: [
       pexels(18556916),
       pexels(11006326),
@@ -246,6 +254,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Ranchería wayuu con vista al mar',
     precioPorNoche: 12_0000,
+    capacidad: 6,
     fotos: [
       pexels(13209625),
       pexels(15842116),
@@ -265,6 +274,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña frente al Pilón de Azúcar',
     precioPorNoche: 18_0000,
+    capacidad: 2,
     fotos: [
       pexels(2106191),
       pexels(18851993),
@@ -284,6 +294,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa de sal frente a las salinas',
     precioPorNoche: 17_0000,
+    capacidad: 6,
     fotos: [
       pexels(18395588),
       pexels(4119832),
@@ -303,6 +314,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña wayuu cerca a las charcas rosadas',
     precioPorNoche: 13_0000,
+    capacidad: 5,
     fotos: [
       pexels(33083961),
       pexels(8279960),
@@ -322,6 +334,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa del desierto, base para Punta Gallinas',
     precioPorNoche: 15_0000,
+    capacidad: 6,
     fotos: [
       pexels(3660322),
       pexels(36758180),
@@ -341,6 +354,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Ranchería tradicional en la Alta Guajira',
     precioPorNoche: 11_0000,
+    capacidad: 8,
     fotos: [
       pexels(16041200),
       pexels(24030589),
@@ -360,6 +374,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa de playa en Dibulla',
     precioPorNoche: 27_0000,
+    capacidad: 8,
     fotos: [
       pexels(14024993),
       pexels(14024758),
@@ -379,6 +394,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Finca entre el mar y la Sierra Nevada',
     precioPorNoche: 48_0000,
+    capacidad: 12,
     fotos: [
       pexels(32643805),
       pexels(34569487),
@@ -399,6 +415,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Apartamento moderno cerca a la Plaza Alfonso López',
     precioPorNoche: 19_0000,
+    capacidad: 4,
     fotos: [
       pexels(13004316),
       pexels(6585598),
@@ -418,6 +435,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa vallenata cerca al río Guatapurí',
     precioPorNoche: 32_0000,
+    capacidad: 7,
     fotos: [
       pexels(12785285),
       pexels(36394965),
@@ -437,6 +455,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Apartamento con piscina en el norte',
     precioPorNoche: 23_0000,
+    capacidad: 5,
     fotos: [
       pexels(12437961),
       pexels(28054875),
@@ -456,6 +475,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Finca ganadera con jagüey natural',
     precioPorNoche: 52_0000,
+    capacidad: 14,
     fotos: [
       pexels(37843819),
       pexels(31329150),
@@ -475,6 +495,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa del barrio Cañaguate',
     precioPorNoche: 25_0000,
+    capacidad: 6,
     fotos: [
       pexels(13767145),
       pexels(29437170),
@@ -494,6 +515,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña de montaña en Pueblo Bello',
     precioPorNoche: 18_0000,
+    capacidad: 4,
     fotos: [
       pexels(8093239),
       pexels(30070551),
@@ -513,6 +535,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Finca cafetera con vista a la Sierra',
     precioPorNoche: 39_0000,
+    capacidad: 9,
     fotos: [
       pexels(35816500),
       pexels(38768996),
@@ -532,6 +555,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa campestre a la entrada de la Sierra',
     precioPorNoche: 26_0000,
+    capacidad: 7,
     fotos: [
       pexels(39530048),
       pexels(35999954),
@@ -551,6 +575,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa tradicional en La Paz',
     precioPorNoche: 16_0000,
+    capacidad: 6,
     fotos: [
       pexels(15020185),
       pexels(4590896),
@@ -570,6 +595,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Finca con frutales en San Diego',
     precioPorNoche: 34_0000,
+    capacidad: 12,
     fotos: [
       pexels(14541787),
       pexels(34134320),
@@ -589,6 +615,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa de descanso en San Diego',
     precioPorNoche: 21_0000,
+    capacidad: 6,
     fotos: [
       pexels(12865680),
       pexels(29818566),
@@ -608,6 +635,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Cabaña con clima de montaña',
     precioPorNoche: 17_0000,
+    capacidad: 4,
     fotos: [
       pexels(13834229),
       pexels(9056665),
@@ -627,6 +655,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa mirador del Balcón del Cesar',
     precioPorNoche: 22_0000,
+    capacidad: 6,
     fotos: [
       pexels(16936166),
       pexels(39739770),
@@ -646,6 +675,7 @@ export const PROPIEDADES: PropiedadDemo[] = [
   {
     titulo: 'Casa frente a la Ciénaga de Zapatosa',
     precioPorNoche: 15_0000,
+    capacidad: 7,
     fotos: [
       pexels(36860532),
       pexels(6416196),

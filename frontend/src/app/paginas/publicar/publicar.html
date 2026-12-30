@@ -106,7 +106,15 @@
           }
         </label>
 
-        <label class="campo campo-ancho">
+        <label class="campo">
+          <span>Personas que recibe</span>
+          <input type="number" inputmode="numeric" min="1" max="50" formControlName="capacidad" />
+          @if (formulario.controls.capacidad.touched && formulario.controls.capacidad.invalid) {
+            <small class="error-campo">Escribe cuántas personas caben, entre 1 y 50.</small>
+          }
+        </label>
+
+        <label class="campo">
           <span>Precio por noche, en pesos</span>
           <input
             type="number"

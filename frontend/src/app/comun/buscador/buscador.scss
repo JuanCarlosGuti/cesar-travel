@@ -13,7 +13,7 @@
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
   display: grid;
   gap: 14px;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
   padding: 18px 20px;
 }
 
@@ -79,22 +79,14 @@ input[type='date'] {
   padding: 14px 16px;
 }
 
-@include breakpoint-down('medium') {
+// Destino arriba y el resto en pares. También en tabletas: con cinco columnas, las fechas
+// no cabían.
+@media (max-width: 61.9375rem) {
   .buscador {
     grid-template-columns: 1fr 1fr;
   }
 
   .campo-municipio {
     grid-column: 1 / -1;
-  }
-
-  .boton-buscar {
-    grid-column: 1 / -1;
-  }
-}
-
-@include breakpoint-down('small') {
-  .buscador {
-    grid-template-columns: 1fr;
   }
 }

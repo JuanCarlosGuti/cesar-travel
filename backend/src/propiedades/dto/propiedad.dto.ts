@@ -52,6 +52,14 @@ export class PropiedadDto {
   @Max(10_000_000, { message: 'El precio por noche es de máximo $10.000.000' })
   precioPorNoche?: number;
 
+  /** Personas que recibe. Opcional por lo mismo que el precio. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'La capacidad va en número de personas' })
+  @Min(1, { message: 'La capacidad es de mínimo 1 persona' })
+  @Max(50, { message: 'La capacidad es de máximo 50 personas' })
+  capacidad?: number;
+
   @Type(() => Number)
   @IsInt()
   categoriaId: number;
@@ -107,6 +115,7 @@ export function aResumen(propiedad: Propiedad) {
     habitaciones: propiedad.habitaciones,
     banos: propiedad.banos,
     precioPorNoche: propiedad.precioPorNoche ?? null,
+    capacidad: propiedad.capacidad ?? null,
     categoria: propiedad.categoria,
     municipio: aUbicacion(propiedad.municipio),
     imagenPortada:

@@ -33,5 +33,17 @@
     />
   </label>
 
+  <label class="campo">
+    <span class="etiqueta">Personas</span>
+    <select #selPersonas (change)="elegirPersonas(selPersonas.value)">
+      <option value="" [selected]="!personas()">Cualquiera</option>
+      @for (n of opcionesPersonas; track n) {
+        <option [value]="n" [selected]="n === personas()">
+          {{ n }} {{ n === 1 ? 'persona' : 'personas' }}
+        </option>
+      }
+    </select>
+  </label>
+
   <button type="submit" class="boton-buscar buttonEffect">Buscar</button>
 </form>

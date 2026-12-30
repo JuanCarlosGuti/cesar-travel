@@ -74,6 +74,9 @@
         </p>
       }
       <ul class="ubicacion__datos">
+        @if (p.capacidad; as n) {
+          <li>Hasta {{ n }} {{ n === 1 ? 'persona' : 'personas' }}</li>
+        }
         <li>{{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }}</li>
         <li>{{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}</li>
       </ul>
@@ -103,7 +106,7 @@
                 (click)="abrirVisor(i + 1)"
                 [attr.aria-label]="'Ver foto ' + (i + 2) + ' de ' + imagenes().length"
               >
-                <img [src]="img.url" [alt]="img.titulo || p.titulo" loading="lazy" />
+                <img [src]="img.url | foto: 500" [alt]="img.titulo || p.titulo" loading="lazy" />
                 @if (i === 3 && imagenes().length > 5) {
                   <span class="galeria__mas">+{{ imagenes().length - 5 }}</span>
                 }
@@ -208,38 +211,37 @@
     }
 
     <!-- Disponibilidad --------------------------------------------------- -->
-    <section class="bloque disponibilidad">
+    <section class="bloque">
       <h2>Fechas disponibles</h2>
-      @if (ocupados().length) {
-        <p class="disponibilidad__intro">
-          Estas fechas ya están tomadas. El resto del calendario está libre.
-        </p>
-        <ul class="ocupados">
-          @for (rango of ocupados(); track rango.entrada + rango.salida) {
-            <li>{{ rangoLegible(rango) }}</li>
-          }
-        </ul>
-      } @else {
-        <p class="disponibilidad__intro">
-          Este alojamiento no tiene reservas registradas: todas las fechas están libres.
-        </p>
-      }
+      <app-calendario
+        [ocupados]="ocupados()"
+        [entrada]="entrada()"
+        [salida]="salida()"
+        [seleccionable]="!esDuenio()"
+        (cambio)="elegirFechas($event)"
+      />
 
       <!-- El backend ya rechaza que el dueño reserve lo suyo (403); aquí se evita ofrecerlo. -->
       @if (esDuenio()) {
-        <p class="disponibilidad__intro">Este alojamiento es tuyo, así que no puedes reservarlo.</p>
+        <p class="nota">Este alojamiento es tuyo, así que no puedes reservarlo.</p>
         <a [routerLink]="['/publicar', p.id]" class="boton boton--teal boton--grande">
           Editar alojamiento
         </a>
       } @else {
-        @if (p.precioPorNoche; as precio) {
-          <p class="precio disponibilidad__intro">
-            <strong>{{ precio | pesos }}</strong> por noche
-          </p>
-        }
-        <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
-          Reservar
-        </button>
+        <!-- En celular esto mismo lo dice la barra fija de abajo. -->
+        <div class="solo-escritorio">
+          @if (p.precioPorNoche; as precio) {
+            <p class="precio nota">
+              <strong>{{ precio | pesos }}</strong> por noche
+              @if (noches(); as n) {
+                · Total {{ precio * n | pesos }}
+              }
+            </p>
+          }
+          <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
+            Reservar
+          </button>
+        </div>
       }
     </section>
 
@@ -343,6 +345,9 @@
               </span>
               <span class="ocupantes__fechas">
                 del {{ fechaCorta(o.entrada) }} al {{ fecha(o.salida) }}
+                @if (o.personas; as n) {
+                  · {{ n }} {{ n === 1 ? 'persona' : 'personas' }}
+                }
               </span>
             </li>
           }
@@ -350,6 +355,14 @@
       </section>
     }
   </div>
+
+  @if (!esDuenio() && visor() === null) {
+    <app-barra-reserva
+      [precio]="p.precioPorNoche"
+      [noches]="noches()"
+      (reservar)="reservar()"
+    />
+  }
 
   <!-- Visor a pantalla completa ------------------------------------------ -->
   @if (visor() !== null) {

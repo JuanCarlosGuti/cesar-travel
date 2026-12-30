@@ -45,6 +45,8 @@ export interface PropiedadResumen {
   banos: number;
   /** En pesos; null en lo publicado antes de que se pidiera el precio. */
   precioPorNoche: number | null;
+  /** Personas que recibe; null en lo publicado antes de que se preguntara. */
+  capacidad: number | null;
   categoria: Categoria;
   municipio: Municipio;
   imagenPortada: string | null;
@@ -77,6 +79,7 @@ export interface Reserva {
   entrada: string;
   salida: string;
   horaLlegada: string | null;
+  personas: number | null;
   noches: number;
   /** Con el precio que había al reservar; null si el alojamiento no tenía. */
   total: number | null;
@@ -94,6 +97,7 @@ export interface Ocupante {
   id: number;
   entrada: string;
   salida: string;
+  personas: number | null;
   huesped: { id: number; nombre: string; apellido: string };
 }
 

@@ -42,6 +42,9 @@
               {{ propiedad | ubicacion }}
             </p>
             <p class="detalles">
+              @if (propiedad.capacidad; as n) {
+                Hasta {{ n }} {{ n === 1 ? 'persona' : 'personas' }} ·
+              }
               {{ propiedad.habitaciones }} hab. · {{ propiedad.banos }} {{ propiedad.banos === 1 ? 'baño' : 'baños' }}
             </p>
 

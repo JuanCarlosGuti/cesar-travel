@@ -1,0 +1,68 @@
+<div class="filtros" role="group" aria-label="Filtros y orden">
+  <label class="campo">
+    <span>Tipo</span>
+    <select #tipo name="categoria" (change)="elegirCategoria(tipo.value)">
+      <option value="" [selected]="!filtros().categoriaId">Todos</option>
+      @for (c of categorias(); track c.id) {
+        <option [value]="c.id" [selected]="c.id === filtros().categoriaId">{{ c.titulo }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="campo">
+    <span>Precio por noche</span>
+    <select #precio name="precioMax" (change)="elegirPrecio(precio.value)">
+      <option value="" [selected]="!filtros().precioMax">Cualquiera</option>
+      @for (tope of topes(); track tope) {
+        <option [value]="tope" [selected]="tope === filtros().precioMax">
+          Hasta {{ tope | pesos }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="campo campo--orden">
+    <span>Ordenar por</span>
+    <select #orden name="orden" (change)="elegirOrden(orden.value)">
+      <option value="" [selected]="!filtros().orden">Sin orden</option>
+      <option value="precio_asc" [selected]="filtros().orden === 'precio_asc'">Menor precio</option>
+      <option value="precio_desc" [selected]="filtros().orden === 'precio_desc'">
+        Mayor precio
+      </option>
+    </select>
+  </label>
+
+  @if (servicios().length) {
+    <button
+      type="button"
+      class="desplegar"
+      [class.abierto]="abiertos()"
+      aria-controls="lista-servicios"
+      [attr.aria-expanded]="abiertos()"
+      (click)="abiertos.set(!abiertos())"
+    >
+      Servicios
+      @if (filtros().servicios.length; as n) {
+        <span class="cuenta">{{ n }}<span class="solo-lector"> elegidos</span></span>
+      }
+    </button>
+    <!-- Debajo y a todo el ancho, empujando los resultados: un panel flotante se cerraría
+         sin querer mientras se eligen varios. -->
+    <div class="lista" id="lista-servicios" [hidden]="!abiertos()">
+      @for (s of servicios(); track s.id) {
+        <label class="servicio">
+          <input
+            type="checkbox"
+            [checked]="filtros().servicios.includes(s.id)"
+            (change)="alternarServicio(s.id)"
+          />
+          {{ s.nombre }}
+        </label>
+      }
+    </div>
+  }
+
+  @if (hayFiltros()) {
+    <button type="button" class="quitar" (click)="quitar()">Quitar filtros</button>
+  }
+</div>

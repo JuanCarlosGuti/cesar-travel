@@ -46,6 +46,21 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
 - **Precio por noche** (`precioPorNoche`, pesos enteros, null en lo viejo): los del catálogo
   de demo son de ejemplo y viven en `datos-demo.ts`; `ponerPreciosDemo()` se los puso a lo ya
   sembrado en producción. La reserva guarda el precio que había al reservar.
+- **Capacidad** (`capacidad`, personas; null en lo viejo): igual que el precio, con
+  `ponerCapacidadDemo()`. Un dato nuevo del catálogo de demo se suma a `completarDemo()`. La
+  reserva guarda `personas` (opcional) y pasar de la capacidad responde 400.
+- **Filtros del catálogo**: `GET /api/propiedades` acepta `personas`, `precioMax`, `servicios`
+  (ids separados por coma, los tiene que ofrecer todos) y `orden` (`precio_asc` |
+  `precio_desc`). En el frontend la búsqueda completa vive en la URL (`nucleo/filtros.ts`), y
+  fechas y personas pasan de ahí a la ficha y a la reserva como `entrada`, `salida` y
+  `personas`.
+- **Calendario** (`comun/calendario`): hecho a mano, sin librería. `reglas.ts` repite los
+  límites de `reservas.service.ts` (30 noches, un año, rango semiabierto): si cambian allá,
+  cambian aquí. Las fechas son texto `yyyy-MM-dd` (`nucleo/fechas.ts`) y "hoy" es el de Colombia.
+- **Portada**: foto de Pexels del catálogo (32643806) recortada y guardada en
+  `frontend/public/portada` (69 KB en celular, 135 KB en escritorio). `SpaController` la
+  precarga: el nombre y el corte de ancho están en `inicio.html` y en `PRECARGA_PORTADA`. Se
+  cachea un mes, así que una foto nueva lleva nombre nuevo.
 - **Probar sin registrarse** (`src/demo`, `POST /api/demo/entrar`): cada visitante recibe una
   cuenta propia y desechable (`Usuario.pruebaVence`), sin contraseña utilizable, que se borra
   a las 24 h con todo lo suyo. Nunca una cuenta compartida: unos leerían lo que escriben
@@ -88,7 +103,8 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (`npm run test:e2e -w backend`): levanta la API con SQLite en memoria y cubre reservas,
   reseñas, ocupantes, chat, eliminación de cuenta y el panel admin. Una regla de negocio nueva
   lleva su caso ahí. `npm test` (raíz o backend) no sirve: busca `.spec.ts` en
-  `backend/src` y no hay ninguno. El frontend solo tiene `app.spec.ts` (Karma).
+  `backend/src` y no hay ninguno. El frontend prueba con Karma el
+  armazón, los precios, la lectura de filtros y el calendario.
 - Estilos: variables de marca en `frontend/src/styles/_tokens.scss`, se importan con
   `@use 'tokens' as *;` (hay `stylePreprocessorOptions.includePaths` configurado, así que
   funciona desde cualquier profundidad). Nunca `@import` de Sass (deprecado).

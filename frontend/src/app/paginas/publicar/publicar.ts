@@ -124,6 +124,12 @@ export class PublicarComponent {
     habitaciones: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
     banos: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
     // Los mismos límites que valida el backend (propiedad.dto.ts).
+    capacidad: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(50),
+      Validators.pattern(/^\d+$/),
+    ]),
     precioPorNoche: this.fb.control<number | null>(null, [
       Validators.required,
       Validators.min(10_000),
@@ -263,6 +269,7 @@ export class PublicarComponent {
       habitaciones: propiedad.habitaciones,
       banos: propiedad.banos,
       precioPorNoche: propiedad.precioPorNoche,
+      capacidad: propiedad.capacidad,
       direccion: propiedad.direccion,
       // `municipioId` no va acá: se asigna recién cuando llega la lista del departamento.
       descripcion: propiedad.descripcion,
@@ -381,6 +388,7 @@ export class PublicarComponent {
       habitaciones: Number(valores.habitaciones),
       banos: Number(valores.banos),
       precioPorNoche: Number(valores.precioPorNoche),
+      capacidad: Number(valores.capacidad),
       categoriaId: Number(valores.categoriaId),
       municipioId: Number(valores.municipioId),
       caracteristicaIds: valores.caracteristicaIds,

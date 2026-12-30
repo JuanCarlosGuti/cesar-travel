@@ -1,4 +1,14 @@
 <section class="hero">
+  <!-- Decorativa. Los nombres y el corte se repiten en PRECARGA_PORTADA (spa.controller.ts). -->
+  <picture class="hero-foto">
+    <source
+      media="(max-width: 47.8125rem)"
+      srcset="/portada/costa-800.webp"
+      width="800"
+      height="1300"
+    />
+    <img src="/portada/costa-1600.webp" alt="" width="1600" height="820" fetchpriority="high" />
+  </picture>
   <div class="hero-contenido">
     <p class="antetitulo">Cesar &amp; La Guajira</p>
     <h1>Alojamientos con el sol del Cesar y el mar de La Guajira</h1>
@@ -30,7 +40,7 @@
           [queryParams]="{ categoriaId: categoria.id }"
         >
           @if (categoria.imagenUrl; as url) {
-            <img [src]="url" [alt]="categoria.titulo" />
+            <img [src]="url | foto: 600" alt="" loading="lazy" />
           } @else {
             <div class="categoria-vacia" aria-hidden="true"></div>
           }
@@ -49,7 +59,7 @@
     </header>
 
     @if (cargando()) {
-      <p class="aviso">Cargando alojamientos…</p>
+      <app-esqueleto-tarjetas />
     } @else if (error()) {
       <p class="aviso">
         No pudimos cargar los alojamientos en este momento. Prueba de nuevo en un rato.

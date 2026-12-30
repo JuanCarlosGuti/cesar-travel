@@ -16,8 +16,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([authInterceptor])),
     provideRouter(
       rutas,
-      // Al navegar se vuelve arriba (si no, se entra a un detalle a media página).
-      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      // Volver arriba al navegar lo hace App: aquí también subía al cambiar un filtro.
+      withInMemoryScrolling({ anchorScrolling: 'enabled' }),
     ),
     { provide: TitleStrategy, useClass: TituloConMarca },
   ],

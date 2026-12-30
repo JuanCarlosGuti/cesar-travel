@@ -17,6 +17,16 @@ const MARCA = 'Del Valle al Mar';
 const IMAGEN_PORTADA = '/compartir.jpg';
 
 /*
+ * La foto de la portada la pone Angular, así que el navegador no la descubre hasta haber
+ * bajado y ejecutado el JavaScript. Anunciarla en el HTML la trae en paralelo. Los nombres
+ * y el corte de ancho son los de inicio.html.
+ */
+const PRECARGA_PORTADA = [
+  '<link rel="preload" as="image" type="image/webp" href="/portada/costa-800.webp" media="(max-width: 47.8125rem)" fetchpriority="high">',
+  '<link rel="preload" as="image" type="image/webp" href="/portada/costa-1600.webp" media="(min-width: 47.8126rem)" fetchpriority="high">',
+];
+
+/*
  * Rutas que existen en la SPA (frontend/src/app/app.routes.ts; si se agrega una allá,
  * va también aquí). Cualquier otra responde 404 de verdad: antes todo respondía 200 con
  * la home, y para Google eso son miles de páginas duplicadas ("soft 404").
@@ -43,6 +53,8 @@ interface Metadatos {
   descripcion?: string;
   imagen?: string | null;
   datosEstructurados?: Record<string, unknown>;
+  /** Etiquetas <link> propias de la página. */
+  precarga?: string[];
   /** Para los 404: que los buscadores no la indexen, y sin canonical. */
   noindex?: boolean;
 }
@@ -161,6 +173,7 @@ export class SpaController {
     if (req.path === '/') {
       this.enviar(req, res, 200, {
         datosEstructurados: sitioEnSchema(origenDe(req)),
+        precarga: PRECARGA_PORTADA,
       });
       return;
     }
@@ -238,6 +251,9 @@ function alojamientoEnSchema(
     image: p.imagenes.map((imagen) => absoluta(imagen.url, origen)),
     numberOfRooms: p.habitaciones,
     numberOfBathroomsTotal: p.banos,
+    ...(p.capacidad
+      ? { occupancy: { '@type': 'QuantitativeValue', maxValue: p.capacidad } }
+      : {}),
     address: {
       '@type': 'PostalAddress',
       addressLocality: p.municipio.nombre,
@@ -328,6 +344,7 @@ function conMetadatos(
   const imagen = rutaImagen ? absoluta(rutaImagen, origen) : null;
 
   const etiquetas = [
+    ...(meta?.precarga ?? []),
     meta?.noindex
       ? `<meta name="robots" content="noindex">`
       : `<link rel="canonical" href="${escapar(url)}">`,

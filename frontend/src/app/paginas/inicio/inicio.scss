@@ -16,13 +16,38 @@
 // ---------------------------------------------------------------------------
 
 .hero {
-  // Noche guajira: azul profundo con dos halos cálidos (cañaguate y mar).
-  background:
-    radial-gradient(circle at 12% 18%, rgba($colorPpal, 0.28), transparent 45%),
-    radial-gradient(circle at 88% 82%, rgba($colorClaro, 0.32), transparent 50%),
-    linear-gradient(160deg, $Dark 0%, #0d1c2e 100%);
+  // Noche mientras llega la foto: el texto se lee desde el primer momento.
+  background: $Dark;
   color: $light;
-  padding: 72px 20px 84px;
+  isolation: isolate;
+  padding: 96px 20px 104px;
+  position: relative;
+}
+
+.hero-foto {
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+
+  img {
+    display: block;
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  // Velo Noche: denso donde va el texto y abierto sobre el mar.
+  &::after {
+    background: linear-gradient(
+      95deg,
+      rgba($Dark, 0.92) 0%,
+      rgba($Dark, 0.82) 42%,
+      rgba($Dark, 0.22) 78%
+    );
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
 }
 
 .hero-contenido {
@@ -49,14 +74,14 @@
 }
 
 .bajada {
-  color: rgba($light, 0.8);
+  color: rgba($light, 0.92);
   font-size: 1.05rem;
   margin: 0 0 32px;
   max-width: 56ch;
 }
 
 .probar {
-  color: rgba($light, 0.85);
+  color: $light;
   font-size: 0.95rem;
   margin: 20px 0 0;
 
@@ -190,9 +215,23 @@
   }
 }
 
+// En celular y tableta el texto llega a la parte clara de la foto: el velo va de arriba
+// abajo y deja ver la sierra encima.
+@media (max-width: 61.9375rem) {
+  .hero-foto::after {
+    background: linear-gradient(
+      180deg,
+      rgba($Dark, 0.2) 0,
+      rgba($Dark, 0.88) 88px,
+      rgba($Dark, 0.76) 45%,
+      rgba($Dark, 0.7) 100%
+    );
+  }
+}
+
 @include breakpoint-down('medium') {
   .hero {
-    padding: 48px 16px 56px;
+    padding: 92px 16px 48px;
   }
 
   .grilla-propiedades {
@@ -200,8 +239,15 @@
   }
 }
 
+// Dos por fila también en celular: en una sola columna eran cuatro fotos grandes antes
+// del primer alojamiento.
 @include breakpoint-down('small') {
   .grilla-categorias {
-    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .categoria img,
+  .categoria .categoria-vacia {
+    height: 130px;
   }
 }

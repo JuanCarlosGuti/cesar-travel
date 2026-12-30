@@ -9,54 +9,20 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CalendarioComponent, Estadia } from '../../comun/calendario/calendario';
+import {
+  MAX_ANTICIPACION_DIAS,
+  MAX_NOCHES,
+  problemaDeEstadia,
+} from '../../comun/calendario/reglas';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
+import { diasEntre, esFecha, fechaLarga, hoyEnColombia, sumarDias } from '../../nucleo/fechas';
+import { enteroPositivo } from '../../nucleo/filtros';
+import { FotoPipe } from '../../nucleo/foto';
 import { SesionService } from '../../nucleo/sesion';
 import { PesosPipe } from '../../nucleo/precio';
 import { PropiedadDetalle, RangoOcupado, Reserva } from '../../nucleo/modelos';
-
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-function partes(iso: string): { d: number; m: number; a: number } {
-  const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return { d, m, a };
-}
-
-function fechaLarga(iso: string): string {
-  const { d, m, a } = partes(iso);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-
-/** `yyyy-MM-dd` en hora local (toISOString daría UTC y puede adelantar un día). */
-function aIso(fecha: Date): string {
-  const mes = `${fecha.getMonth() + 1}`.padStart(2, '0');
-  const dia = `${fecha.getDate()}`.padStart(2, '0');
-  return `${fecha.getFullYear()}-${mes}-${dia}`;
-}
-
-function sumarDias(iso: string, dias: number): string {
-  const fecha = new Date(`${iso}T00:00:00`);
-  fecha.setDate(fecha.getDate() + dias);
-  return aIso(fecha);
-}
-
-// Los mismos topes que valida el backend (reservas.service.ts): el calendario no
-// ofrece fechas que después se rechazarían.
-const MAX_ANTICIPACION_DIAS = 365;
-const MAX_NOCHES = 30;
 
 /** El backend (NestJS) manda `message` como texto o como lista de textos. */
 function mensajeDelServidor(err: HttpErrorResponse): string | null {
@@ -67,7 +33,7 @@ function mensajeDelServidor(err: HttpErrorResponse): string | null {
 @Component({
   selector: 'app-reservar',
   standalone: true,
-  imports: [RouterLink, PesosPipe],
+  imports: [RouterLink, CalendarioComponent, FotoPipe, PesosPipe],
   templateUrl: './reservar.html',
   styleUrl: './reservar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,12 +54,13 @@ export class ReservarComponent {
   readonly entrada = signal('');
   readonly salida = signal('');
   readonly horaLlegada = signal('');
+  readonly personas = signal(1);
 
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
   readonly confirmada = signal<Reserva | null>(null);
 
-  readonly hoy = aIso(new Date());
+  readonly hoy = hoyEnColombia();
   readonly maxEntrada = sumarDias(this.hoy, MAX_ANTICIPACION_DIAS);
 
   /** Franjas de llegada ofrecidas al huésped. */
@@ -117,37 +84,22 @@ export class ReservarComponent {
   readonly noches = computed(() => {
     const e = this.entrada();
     const s = this.salida();
-    if (!e || !s || s <= e) {
-      return 0;
-    }
-    const ms = new Date(`${s}T00:00:00`).getTime() - new Date(`${e}T00:00:00`).getTime();
-    return Math.round(ms / 86_400_000);
+    return e && s && s > e ? diasEntre(e, s) : 0;
   });
 
-  /** Aviso temprano en el cliente; la verdad la tiene el backend (409). */
-  readonly solapa = computed(() => {
-    const e = this.entrada();
-    const s = this.salida();
-    if (!e || !s || s <= e) {
-      return false;
-    }
-    return this.ocupados().some((r) => e < r.salida && s > r.entrada);
-  });
-
+  /** Aviso temprano en el cliente; la verdad la tiene el backend (400 y 409). */
   readonly errorFechas = computed(() => {
     const e = this.entrada();
     const s = this.salida();
-    if (!e || !s) {
-      return null;
-    }
-    if (s <= e) {
-      return 'La fecha de salida debe ser posterior a la de entrada.';
-    }
-    return null;
+    return e && s ? problemaDeEstadia(e, s, this.hoy, this.ocupados()) : null;
   });
 
   readonly formularioValido = computed(
-    () => !!this.entrada() && !!this.salida() && !this.errorFechas() && !this.solapa(),
+    () => !!this.entrada() && !!this.salida() && !this.errorFechas(),
+  );
+
+  readonly opcionesPersonas = computed(() =>
+    Array.from({ length: this.propiedad()?.capacidad ?? 0 }, (_, i) => i + 1),
   );
 
   constructor() {
@@ -176,6 +128,7 @@ export class ReservarComponent {
             return;
           }
           this.propiedad.set(p);
+          this.tomarBusqueda(p);
           this.cargando.set(false);
         },
         error: () => {
@@ -190,7 +143,24 @@ export class ReservarComponent {
       .subscribe({ next: (r) => this.ocupados.set(r), error: () => this.ocupados.set([]) });
   }
 
+  /** Lo que ya se eligió en la búsqueda o en la ficha viene en la URL. */
+  private tomarBusqueda(p: PropiedadDetalle): void {
+    const parametros = this.ruta.snapshot.queryParamMap;
+    const entrada = parametros.get('entrada');
+    const salida = parametros.get('salida');
+    this.entrada.set(esFecha(entrada) ? entrada : '');
+    this.salida.set(esFecha(salida) ? salida : '');
+    const personas = enteroPositivo(parametros.get('personas')) ?? 1;
+    this.personas.set(Math.min(personas, p.capacidad ?? 1));
+  }
+
   // Formulario -------------------------------------------------------------
+
+  elegirFechas({ entrada, salida }: Estadia): void {
+    this.entrada.set(entrada);
+    this.salida.set(salida);
+    this.errorEnvio.set(null);
+  }
 
   cambiarEntrada(valor: string): void {
     this.entrada.set(valor);
@@ -226,6 +196,7 @@ export class ReservarComponent {
         entrada: this.entrada(),
         salida: this.salida(),
         ...(this.horaLlegada() ? { horaLlegada: this.horaLlegada() } : {}),
+        ...(p.capacidad ? { personas: this.personas() } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -248,19 +219,5 @@ export class ReservarComponent {
 
   // Formato ----------------------------------------------------------------
 
-  rangoLegible(rango: RangoOcupado): string {
-    const e = partes(rango.entrada);
-    const s = partes(rango.salida);
-    if (e.a === s.a && e.m === s.m) {
-      return `Del ${e.d} al ${s.d} de ${MESES[e.m - 1]} de ${e.a}`;
-    }
-    if (e.a === s.a) {
-      return `Del ${e.d} de ${MESES[e.m - 1]} al ${s.d} de ${MESES[s.m - 1]} de ${e.a}`;
-    }
-    return `Del ${fechaLarga(rango.entrada)} al ${fechaLarga(rango.salida)}`;
-  }
-
-  fecha(iso: string): string {
-    return fechaLarga(iso);
-  }
+  protected readonly fecha = fechaLarga;
 }

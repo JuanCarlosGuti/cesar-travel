@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Filtros } from './filtros';
 import {
   AdminPropiedad,
   AdminResena,
@@ -90,15 +91,21 @@ export class ApiService {
 
   // Propiedades ------------------------------------------------------------
 
-  propiedades(filtros: { categoriaId?: number; municipioId?: number } = {}): Observable<
-    PropiedadResumen[]
-  > {
+  /** Las fechas no van aquí: la disponibilidad se cruza aparte con `ocupadasEntre`. */
+  propiedades(filtros: Partial<Filtros> = {}): Observable<PropiedadResumen[]> {
+    const { categoriaId, municipioId, personas, precioMax, orden } = filtros;
     let params = new HttpParams();
-    if (filtros.categoriaId) {
-      params = params.set('categoriaId', filtros.categoriaId);
-    }
-    if (filtros.municipioId) {
-      params = params.set('municipioId', filtros.municipioId);
+    for (const [nombre, valor] of Object.entries({
+      categoriaId,
+      municipioId,
+      personas,
+      precioMax,
+      orden,
+      servicios: filtros.servicios?.join(','),
+    })) {
+      if (valor) {
+        params = params.set(nombre, valor);
+      }
     }
     return this.http.get<PropiedadResumen[]>('/api/propiedades', { params });
   }
@@ -141,6 +148,7 @@ export class ApiService {
     entrada: string;
     salida: string;
     horaLlegada?: string;
+    personas?: number;
   }): Observable<Reserva> {
     return this.http.post<Reserva>('/api/reservas', datos);
   }

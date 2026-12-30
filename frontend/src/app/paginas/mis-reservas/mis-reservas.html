@@ -51,6 +51,12 @@
                 <dt>Salida</dt>
                 <dd>{{ fecha(reserva.salida) }}</dd>
               </div>
+              @if (reserva.personas; as n) {
+                <div>
+                  <dt>Personas</dt>
+                  <dd>{{ n }}</dd>
+                </div>
+              }
               @if (reserva.total; as total) {
                 <div>
                   <dt>Total de ejemplo</dt>

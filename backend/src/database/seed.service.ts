@@ -60,8 +60,8 @@ const CORRECCIONES_UBICACIONES: [anterior: string, correcto: string][] = [
  *     propiedades.
  *  3. Reparto: en bases sembradas cuando todo el catálogo era del ADMIN inicial, pasa
  *     cada alojamiento al anfitrión de su zona.
- *  4. Precios: a los alojamientos de demostración sembrados antes de que hubiera precio
- *     por noche les pone el de ejemplo.
+ *  4. Precios y capacidad: a los alojamientos de demostración sembrados antes de que
+ *     existieran esos datos les pone los de ejemplo.
  *
  * Que sean independientes importa: si mañana se agrega un destino nuevo, se puede
  * recargar solo el paso 1 sin tocar las propiedades ya publicadas por usuarios reales.
@@ -90,6 +90,7 @@ export class SeedService implements OnApplicationBootstrap {
     await this.sembrarCatalogo();
     await this.repartirCatalogoDemo();
     await this.ponerPreciosDemo();
+    await this.ponerCapacidadDemo();
   }
 
   /** Departamentos y municipios de Colombia + destinos turísticos. */
@@ -236,6 +237,7 @@ export class SeedService implements OnApplicationBootstrap {
         habitaciones: datos.habitaciones,
         banos: datos.banos,
         precioPorNoche: datos.precioPorNoche,
+        capacidad: datos.capacidad,
         ...NORMAS_POR_DEFECTO,
         duenio: anfitriones.get(anfitrionDe(datos).email),
         categoria: buscarCategoria(datos.categoria),
@@ -311,13 +313,34 @@ export class SeedService implements OnApplicationBootstrap {
     );
   }
 
-  /**
-   * Las bases sembradas antes de que existiera el precio (producción) lo tienen en null.
-   * Pone el de ejemplo solo a los alojamientos de demostración —por título y dueño, como
-   * el reparto— y solo si no tienen: no pisa el que haya puesto un anfitrión, y después
-   * de la primera vez no encuentra nada.
-   */
+  /** Las bases sembradas antes de que existiera el precio (producción) lo tienen en null. */
   async ponerPreciosDemo(): Promise<void> {
+    const puestos = await this.completarDemo('precioPorNoche');
+    if (puestos > 0) {
+      this.logger.log(
+        `Precio de ejemplo puesto a ${puestos} alojamientos de demostración.`,
+      );
+    }
+  }
+
+  /** Lo mismo con el número de personas, que llegó después del precio. */
+  async ponerCapacidadDemo(): Promise<void> {
+    const puestas = await this.completarDemo('capacidad');
+    if (puestas > 0) {
+      this.logger.log(
+        `Capacidad de ejemplo puesta a ${puestas} alojamientos de demostración.`,
+      );
+    }
+  }
+
+  /**
+   * Pone el dato de ejemplo solo a los alojamientos de demostración —por título y dueño,
+   * como el reparto— y solo si no lo tienen: no pisa el que haya puesto un anfitrión, y
+   * después de la primera vez no encuentra nada. Devuelve cuántos completó.
+   */
+  private async completarDemo(
+    campo: 'precioPorNoche' | 'capacidad',
+  ): Promise<number> {
     const correos = [
       ADMIN_INICIAL.email,
       ...ANFITRIONES_DEMO.map((anfitrion) => anfitrion.email),
@@ -325,23 +348,17 @@ export class SeedService implements OnApplicationBootstrap {
     const pendientes = await this.propiedades.find({
       where: {
         titulo: In(PROPIEDADES.map((p) => p.titulo)),
-        precioPorNoche: IsNull(),
+        [campo]: IsNull(),
         duenio: { email: In(correos) },
       },
     });
     for (const propiedad of pendientes) {
       const datos = PROPIEDADES.find((p) => p.titulo === propiedad.titulo);
       if (datos) {
-        await this.propiedades.update(propiedad.id, {
-          precioPorNoche: datos.precioPorNoche,
-        });
+        await this.propiedades.update(propiedad.id, { [campo]: datos[campo] });
       }
     }
-    if (pendientes.length > 0) {
-      this.logger.log(
-        `Precio de ejemplo puesto a ${pendientes.length} alojamientos de demostración.`,
-      );
-    }
+    return pendientes.length;
   }
 
   /**

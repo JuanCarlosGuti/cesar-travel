@@ -62,6 +62,12 @@ export class ReservasService {
     if (propiedad.duenio?.id === huesped.id) {
       throw new ForbiddenException('No puedes reservar tu propio alojamiento');
     }
+    const { capacidad } = propiedad;
+    if (datos.personas && capacidad && datos.personas > capacidad) {
+      throw new BadRequestException(
+        `Este alojamiento recibe hasta ${capacidad} ${capacidad === 1 ? 'persona' : 'personas'}`,
+      );
+    }
 
     const futuras = await this.reservas.count({
       where: {
@@ -93,6 +99,7 @@ export class ReservasService {
         entrada: datos.entrada,
         salida: datos.salida,
         horaLlegada: datos.horaLlegada ?? null,
+        personas: datos.personas ?? null,
         precioPorNoche: propiedad.precioPorNoche ?? null,
       }),
     );
