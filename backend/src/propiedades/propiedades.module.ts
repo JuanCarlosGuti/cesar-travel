@@ -6,6 +6,7 @@ import { Categoria } from '../catalogo/entidades/categoria.entity';
 import { Municipio } from '../catalogo/entidades/municipio.entity';
 import { Imagen } from './entidades/imagen.entity';
 import { Propiedad } from './entidades/propiedad.entity';
+import { AnfitrionesController } from './anfitriones.controller';
 import { PropiedadesController } from './propiedades.controller';
 import { PropiedadesService } from './propiedades.service';
 
@@ -20,7 +21,7 @@ import { PropiedadesService } from './propiedades.service';
       Usuario,
     ]),
   ],
-  controllers: [PropiedadesController],
+  controllers: [PropiedadesController, AnfitrionesController],
   providers: [PropiedadesService],
   exports: [PropiedadesService, TypeOrmModule],
 })

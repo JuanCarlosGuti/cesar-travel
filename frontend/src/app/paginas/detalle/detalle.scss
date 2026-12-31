@@ -191,6 +191,11 @@
 
 // Galería ------------------------------------------------------------------
 
+// Con dos fotos, la segunda llena su mitad.
+.galeria__celda:only-child {
+  grid-area: 1 / 1 / 3 / 3;
+}
+
 .galeria {
   display: grid;
   grid-template-columns: 1.4fr 1fr;

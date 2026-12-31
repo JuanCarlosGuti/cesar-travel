@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { UsuarioAutenticado } from '../comun/jwt.guard';
+import { TEXTOS } from '../propiedades/ofertas';
 import { PropiedadesService } from '../propiedades/propiedades.service';
 import { ReservasService } from '../reservas/reservas.service';
 import { ResenaDto, ResumenResenas } from './dto/resena.dto';
@@ -28,7 +29,9 @@ export class ResenasService {
     // de gente que nunca estuvo y de estadías todavía en curso.
     if (!(await this.reservas.tuvoEstadiaFinalizada(propiedad.id, autor.id))) {
       throw new ForbiddenException(
-        'Solo puedes reseñar alojamientos donde ya te hospedaste (con la estadía finalizada)',
+        propiedad.tipo === 'ALOJAMIENTO'
+          ? 'Solo puedes reseñar alojamientos donde ya te hospedaste (con la estadía finalizada)'
+          : 'Solo puedes reseñar lo que ya reservaste y terminó',
       );
     }
 
@@ -37,7 +40,7 @@ export class ResenasService {
     });
     if (yaResenada) {
       throw new ConflictException(
-        'Ya dejaste una reseña para este alojamiento',
+        `Ya dejaste una reseña para ${TEXTOS[propiedad.tipo].este}`,
       );
     }
 

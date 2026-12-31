@@ -1,7 +1,7 @@
 <div class="filtros" role="group" aria-label="Filtros y orden">
   <label class="campo">
     <span>Tipo</span>
-    <select #tipo name="categoria" (change)="elegirCategoria(tipo.value)">
+    <select #categoria name="categoria" (change)="elegirCategoria(categoria.value)">
       <option value="" [selected]="!filtros().categoriaId">Todos</option>
       @for (c of categorias(); track c.id) {
         <option [value]="c.id" [selected]="c.id === filtros().categoriaId">{{ c.titulo }}</option>
@@ -10,7 +10,7 @@
   </label>
 
   <label class="campo">
-    <span>Precio por noche</span>
+    <span>Precio {{ por() }}</span>
     <select #precio name="precioMax" (change)="elegirPrecio(precio.value)">
       <option value="" [selected]="!filtros().precioMax">Cualquiera</option>
       @for (tope of topes(); track tope) {
@@ -41,7 +41,7 @@
       [attr.aria-expanded]="abiertos()"
       (click)="abiertos.set(!abiertos())"
     >
-      Servicios
+      {{ tipo() === 'ALOJAMIENTO' ? 'Servicios' : 'Detalles' }}
       @if (filtros().servicios.length; as n) {
         <span class="cuenta">{{ n }}<span class="solo-lector"> elegidos</span></span>
       }

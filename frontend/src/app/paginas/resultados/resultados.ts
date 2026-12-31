@@ -17,6 +17,7 @@ import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
 import { fechaCorta } from '../../nucleo/fechas';
+import { OFERTAS, TipoOferta } from '../../nucleo/ofertas';
 import { Filtros, SIN_FILTROS, leerFiltros } from '../../nucleo/filtros';
 import {
   Caracteristica,
@@ -47,6 +48,10 @@ export class ResultadosComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Viene de la ruta: /alojamientos, /vehiculos o /experiencias. */
+  protected readonly tipo: TipoOferta = this.ruta.snapshot.data['tipo'] ?? 'ALOJAMIENTO';
+  protected readonly textos = OFERTAS[this.tipo];
+
   protected readonly filtros = signal<Filtros>(SIN_FILTROS);
   protected readonly propiedades = signal<PropiedadResumen[]>([]);
   protected readonly resumenes = signal<Record<number, ResumenResenas>>({});
@@ -67,19 +72,19 @@ export class ResultadosComponent {
     return this.propiedades().slice(inicio, inicio + POR_PAGINA);
   });
 
-  /** "Resultados en Palomino, La Guajira" / "Resultados de Cabañas" / "Todos los alojamientos". */
+  /** "Experiencias en Palomino, La Guajira" / "Cabañas" / "Alojamientos". */
   protected readonly titulo = computed(() => {
     const { municipioId, categoriaId } = this.filtros();
     const municipio = this.municipios().find((item) => item.id === municipioId);
     if (municipio) {
       // Con 1.122 municipios hay nombres repetidos entre departamentos: se aclara cuál es.
-      return `Resultados en ${municipio.nombre}, ${municipio.departamento}`;
+      return `${this.textos.titulo} en ${municipio.nombre}, ${municipio.departamento}`;
     }
     const categoria = this.categorias().find((item) => item.id === categoriaId);
     if (categoria) {
-      return `Resultados de ${categoria.titulo}`;
+      return categoria.titulo;
     }
-    return this.hayFiltros() ? 'Alojamientos según tus filtros' : 'Todos los alojamientos';
+    return this.hayFiltros() ? `${this.textos.titulo} según tus filtros` : this.textos.titulo;
   });
 
   protected readonly hayFiltros = computed(() => {
@@ -100,23 +105,23 @@ export class ResultadosComponent {
   });
 
   constructor() {
-    // Alcanza con los destinos que tienen alojamientos: es de donde puede venir el filtro.
+    // Alcanza con los destinos que tienen algo publicado: es de donde puede venir el filtro.
     this.api
-      .municipios({ conPropiedades: true })
+      .municipios({ conPropiedades: true, tipo: this.tipo })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (lista) => this.municipios.set(lista), error: () => undefined });
 
     this.api
-      .categorias()
+      .categorias(this.tipo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (lista) => this.categorias.set(lista), error: () => undefined });
 
     this.api
-      .caracteristicas()
+      .caracteristicas(this.tipo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (lista) => this.servicios.set(lista), error: () => undefined });
 
-    // Las búsquedas encadenadas (cambiar municipio estando ya en /buscar) llegan como
+    // Las búsquedas encadenadas (cambiar municipio estando ya en la lista) llegan como
     // un nuevo valor de queryParams sin recrear el componente: por eso se escucha el flujo.
     this.ruta.queryParamMap
       .pipe(
@@ -128,7 +133,7 @@ export class ResultadosComponent {
         }),
         switchMap((filtros) =>
           forkJoin({
-            propiedades: this.api.propiedades(filtros).pipe(catchError(() => of(null))),
+            propiedades: this.api.propiedades(filtros, this.tipo).pipe(catchError(() => of(null))),
             ocupadas:
               filtros.desde && filtros.hasta
                 ? this.api

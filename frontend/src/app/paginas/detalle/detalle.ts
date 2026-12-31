@@ -8,11 +8,14 @@ import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
 import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/modelos';
 import { BarraReservaComponent } from '../../comun/barra-reserva/barra-reserva';
+import { CompletaViajeComponent } from '../../comun/completa-viaje/completa-viaje';
+import { QuienOfreceComponent } from '../../comun/quien-ofrece/quien-ofrece';
+import { OFERTAS, cuantos, datosDe } from '../../nucleo/ofertas';
 import { CalendarioComponent, Estadia } from '../../comun/calendario/calendario';
 import { problemaDeEstadia } from '../../comun/calendario/reglas';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { AnaliticaService } from '../../nucleo/analitica';
-import { diasEntre, esFecha, fechaCorta, fechaLarga, hoyEnColombia } from '../../nucleo/fechas';
+import { diasEntre, esFecha, fechaCorta, fechaLarga, hoyEnColombia, sumarDias } from '../../nucleo/fechas';
 import { enteroPositivo } from '../../nucleo/filtros';
 import { FotoPipe } from '../../nucleo/foto';
 import { MARCA } from '../../nucleo/titulo';
@@ -26,6 +29,8 @@ import { direccionSinMunicipio } from '../../nucleo/ubicacion';
     RouterLink,
     BarraReservaComponent,
     CalendarioComponent,
+    CompletaViajeComponent,
+    QuienOfreceComponent,
     EstrellasComponent,
     FotoPipe,
     PesosPipe,
@@ -60,6 +65,35 @@ export class DetalleComponent {
   readonly noches = computed(() =>
     this.entrada() && this.salida() ? diasEntre(this.entrada(), this.salida()) : 0,
   );
+
+  protected readonly textos = computed(() => OFERTAS[this.propiedad()?.tipo ?? 'ALOJAMIENTO']);
+  protected readonly datos = computed(() => {
+    const p = this.propiedad();
+    return p ? datosDe(p) : [];
+  });
+
+  /** Con fechas elegidas, el total; en una experiencia el precio es por persona. */
+  protected readonly precio = computed(() => {
+    const p = this.propiedad();
+    const n = this.noches();
+    if (!p?.precioPorNoche || p.tipo === 'EXPERIENCIA' || !n) {
+      return { valor: p?.precioPorNoche ?? null, detalle: this.textos().por };
+    }
+    return {
+      valor: p.precioPorNoche * n,
+      detalle: `por ${cuantos(n, this.textos().unidad)}`,
+    };
+  });
+
+  /** Fechas y personas para lo que se reserve además de esto. */
+  protected readonly viaje = computed(() => ({
+    entrada: this.entrada() || null,
+    salida: this.salida() || null,
+    personas: enteroPositivo(this.ruta.snapshot.queryParamMap.get('personas')),
+  }));
+
+  /** Las fechas de la URL se revisan cuando ya se sabe qué es y qué días están tomados. */
+  private disponibilidadLista = false;
 
   readonly copiado = signal(false);
   readonly abriendoChat = signal(false);
@@ -127,7 +161,7 @@ export class DetalleComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.error.set('El alojamiento que buscas no existe.');
+        this.error.set('Lo que buscas no existe.');
       }
     });
   }
@@ -136,6 +170,8 @@ export class DetalleComponent {
     this.cargando.set(true);
     this.error.set(null);
     this.ocupantes.set([]);
+    this.propiedad.set(null);
+    this.disponibilidadLista = false;
 
     this.api
       .propiedad(id)
@@ -145,15 +181,17 @@ export class DetalleComponent {
           this.propiedad.set(p);
           this.titulo.setTitle(`${p.titulo} · ${MARCA}`);
           this.analitica.evento('ver_ficha', {
+            tipo: this.textos().plural,
             categoria: p.categoria.titulo,
             municipio: p.municipio.nombre,
           });
           this.cargando.set(false);
+          this.tomarFechasDeLaUrl();
           this.cargarOcupantesSiEsDuenio(p);
         },
         error: () => {
           this.cargando.set(false);
-          this.error.set('No pudimos cargar este alojamiento. Intenta de nuevo en un momento.');
+          this.error.set('No pudimos cargar esta página. Intenta de nuevo en un momento.');
         },
       });
 
@@ -163,6 +201,7 @@ export class DetalleComponent {
       .subscribe({
         next: (r) => {
           this.ocupados.set(r);
+          this.disponibilidadLista = true;
           this.tomarFechasDeLaUrl();
         },
         error: () => this.ocupados.set([]),
@@ -190,13 +229,21 @@ export class DetalleComponent {
 
   /** Las de la búsqueda, si sirven aquí: un enlace viejo puede traer fechas ya tomadas. */
   private tomarFechasDeLaUrl(): void {
+    const p = this.propiedad();
+    if (!p || !this.disponibilidadLista) {
+      return;
+    }
     const parametros = this.ruta.snapshot.queryParamMap;
     const entrada = parametros.get('entrada');
-    const salida = parametros.get('salida');
+    // De un viaje de varios días, una experiencia toma el primero.
+    const salida =
+      p.tipo === 'EXPERIENCIA' && esFecha(entrada)
+        ? sumarDias(entrada, 1)
+        : parametros.get('salida');
     const sirven =
       esFecha(entrada) &&
       esFecha(salida) &&
-      !problemaDeEstadia(entrada, salida, hoyEnColombia(), this.ocupados());
+      !problemaDeEstadia(entrada, salida, hoyEnColombia(), this.ocupados(), p.tipo);
     this.elegirFechas(sirven ? { entrada, salida } : { entrada: '', salida: '' });
   }
 
@@ -297,11 +344,7 @@ export class DetalleComponent {
     const p = this.propiedad();
     if (p) {
       this.router.navigate(['/propiedades', p.id, 'reservar'], {
-        queryParams: {
-          entrada: this.entrada() || null,
-          salida: this.salida() || null,
-          personas: enteroPositivo(this.ruta.snapshot.queryParamMap.get('personas')),
-        },
+        queryParams: this.viaje(),
       });
     }
   }

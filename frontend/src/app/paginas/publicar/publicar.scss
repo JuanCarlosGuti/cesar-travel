@@ -288,3 +288,55 @@
   text-decoration: underline;
   font-weight: 600;
 }
+
+.nota-campo {
+  color: rgba($Dark, 0.7);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.campo em {
+  font-style: normal;
+  font-weight: 400;
+}
+
+.opciones {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+
+  a {
+    background: $light;
+    border: 2px solid rgba($Dark, 0.12);
+    border-radius: 16px;
+    color: $Dark;
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    padding: 26px 24px;
+
+    &:hover,
+    &:focus-visible {
+      border-color: $colorPpal;
+      outline: none;
+    }
+  }
+
+  app-icono-oferta {
+    color: $colorAccent;
+    font-size: 1.8rem;
+    margin-bottom: 8px;
+  }
+
+  strong {
+    font-family: $fontSerif;
+    font-size: 1.25rem;
+  }
+}
+
+.encabezado a {
+  color: $colorClaro;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

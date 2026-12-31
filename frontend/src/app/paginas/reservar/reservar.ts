@@ -15,6 +15,8 @@ import {
   MAX_NOCHES,
   problemaDeEstadia,
 } from '../../comun/calendario/reglas';
+import { CompletaViajeComponent } from '../../comun/completa-viaje/completa-viaje';
+import { OFERTAS, cuantos, datosDe, totalDe } from '../../nucleo/ofertas';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
 import { diasEntre, esFecha, fechaLarga, hoyEnColombia, sumarDias } from '../../nucleo/fechas';
@@ -33,7 +35,7 @@ function mensajeDelServidor(err: HttpErrorResponse): string | null {
 @Component({
   selector: 'app-reservar',
   standalone: true,
-  imports: [RouterLink, CalendarioComponent, FotoPipe, PesosPipe],
+  imports: [RouterLink, CalendarioComponent, CompletaViajeComponent, FotoPipe, PesosPipe],
   templateUrl: './reservar.html',
   styleUrl: './reservar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,11 +65,41 @@ export class ReservarComponent {
   readonly hoy = hoyEnColombia();
   readonly maxEntrada = sumarDias(this.hoy, MAX_ANTICIPACION_DIAS);
 
-  /** Franjas de llegada ofrecidas al huésped. */
-  readonly horas = Array.from({ length: 14 }, (_, i) => {
-    const desde = `${`${i + 8}`.padStart(2, '0')}:00`;
-    const hasta = `${`${i + 9}`.padStart(2, '0')}:00`;
-    return `${desde} - ${hasta}`;
+  protected readonly textos = computed(() => OFERTAS[this.propiedad()?.tipo ?? 'ALOJAMIENTO']);
+  protected readonly datos = computed(() => {
+    const p = this.propiedad();
+    return p ? datosDe(p).join(' · ') : '';
+  });
+  protected readonly esExperiencia = computed(() => this.propiedad()?.tipo === 'EXPERIENCIA');
+
+  /** Las horas en que sale la experiencia, o las franjas de llegada en lo demás. */
+  readonly horas = computed(() => {
+    const horarios = this.propiedad()?.detalles?.horarios;
+    if (horarios) {
+      return horarios
+        .split(',')
+        .map((hora) => hora.trim())
+        .filter(Boolean);
+    }
+    return Array.from({ length: 14 }, (_, i) => {
+      const desde = `${`${i + 8}`.padStart(2, '0')}:00`;
+      const hasta = `${`${i + 9}`.padStart(2, '0')}:00`;
+      return `${desde} - ${hasta}`;
+    });
+  });
+
+  /** "$95.000 × 2 personas" y su total. */
+  protected readonly cuenta = computed(() => {
+    const p = this.propiedad();
+    if (!p?.precioPorNoche || !this.noches() || this.errorFechas()) {
+      return null;
+    }
+    const cantidad = this.esExperiencia() ? this.personas() : this.noches();
+    return {
+      precio: p.precioPorNoche,
+      cantidad: cuantos(cantidad, this.textos().unidad),
+      total: totalDe(p.tipo, p.precioPorNoche, this.noches(), this.personas()),
+    };
   });
 
   /** La salida nunca puede ser anterior o igual a la entrada. */
@@ -91,7 +123,7 @@ export class ReservarComponent {
   readonly errorFechas = computed(() => {
     const e = this.entrada();
     const s = this.salida();
-    return e && s ? problemaDeEstadia(e, s, this.hoy, this.ocupados()) : null;
+    return e && s ? problemaDeEstadia(e, s, this.hoy, this.ocupados(), this.propiedad()?.tipo) : null;
   });
 
   readonly formularioValido = computed(
@@ -109,7 +141,7 @@ export class ReservarComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.errorCarga.set('El alojamiento que buscas no existe.');
+        this.errorCarga.set('Lo que buscas no existe.');
       }
     });
   }
@@ -133,7 +165,7 @@ export class ReservarComponent {
         },
         error: () => {
           this.cargando.set(false);
-          this.errorCarga.set('No pudimos cargar este alojamiento.');
+          this.errorCarga.set('No pudimos cargar esta página.');
         },
       });
 
@@ -150,6 +182,11 @@ export class ReservarComponent {
     const salida = parametros.get('salida');
     this.entrada.set(esFecha(entrada) ? entrada : '');
     this.salida.set(esFecha(salida) ? salida : '');
+    if (p.tipo === 'EXPERIENCIA') {
+      this.salida.set(this.entrada() && sumarDias(this.entrada(), 1));
+      // Con una sola salida al día no hay nada que elegir.
+      this.horaLlegada.set(this.horas().length === 1 ? this.horas()[0] : '');
+    }
     const personas = enteroPositivo(parametros.get('personas')) ?? 1;
     this.personas.set(Math.min(personas, p.capacidad ?? 1));
   }
@@ -164,6 +201,9 @@ export class ReservarComponent {
 
   cambiarEntrada(valor: string): void {
     this.entrada.set(valor);
+    if (this.esExperiencia()) {
+      this.salida.set(valor && sumarDias(valor, 1));
+    }
     // Si la salida quedó inválida al mover la entrada, se limpia.
     if (this.salida() && this.salida() <= valor) {
       this.salida.set('');
@@ -205,7 +245,7 @@ export class ReservarComponent {
           this.confirmada.set(reserva);
           // En celular el botón queda abajo: sin subir, "Reserva registrada" no se veía.
           window.scrollTo(0, 0);
-          this.analitica.evento('reserva_demo', { municipio: reserva.propiedad.municipio.nombre });
+          this.analitica.evento('reserva_demo', { tipo: this.textos().plural, municipio: reserva.propiedad.municipio.nombre });
         },
         error: (err: HttpErrorResponse) => {
           this.enviando.set(false);

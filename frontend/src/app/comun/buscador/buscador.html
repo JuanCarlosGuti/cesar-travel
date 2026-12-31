@@ -1,6 +1,21 @@
+<div class="pestanas" role="group" aria-label="¿Qué buscas?">
+  @for (opcion of tipos; track opcion) {
+    <button
+      type="button"
+      class="pestana"
+      [class.activa]="opcion === tipo()"
+      [attr.aria-pressed]="opcion === tipo()"
+      (click)="elegirTipo(opcion)"
+    >
+      <app-icono-oferta [tipo]="opcion" />
+      {{ ofertas[opcion].titulo }}
+    </button>
+  }
+</div>
+
 <form class="buscador" [class.compacto]="compacto()" (submit)="$event.preventDefault(); buscar()">
   <label class="campo campo-municipio">
-    <span class="etiqueta">¿A dónde vas?</span>
+    <span class="etiqueta">{{ textos().donde }}</span>
     <select #selMunicipio (change)="elegirMunicipio(selMunicipio.value)">
       <option value="">{{ opcionTodos() }}</option>
       @for (municipio of municipios(); track municipio.id) {
@@ -12,7 +27,7 @@
   </label>
 
   <label class="campo">
-    <span class="etiqueta">Entrada <em>(opcional)</em></span>
+    <span class="etiqueta">{{ etiquetaDesde() }} <em>(opcional)</em></span>
     <input
       type="date"
       #inpDesde
@@ -23,7 +38,7 @@
   </label>
 
   <label class="campo">
-    <span class="etiqueta">Salida <em>(opcional)</em></span>
+    <span class="etiqueta">{{ textos().salida }} <em>(opcional)</em></span>
     <input
       type="date"
       #inpHasta

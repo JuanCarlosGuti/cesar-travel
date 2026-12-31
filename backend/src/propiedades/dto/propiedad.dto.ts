@@ -1,8 +1,11 @@
 import { Type } from 'class-transformer';
+import type { DetallesOferta, TipoOferta } from '../ofertas';
+import { MODALIDADES, TIPOS_OFERTA, TRANSMISIONES } from '../ofertas';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -10,13 +13,77 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { Imagen } from '../entidades/imagen.entity';
 import { Propiedad } from '../entidades/propiedad.entity';
 
+export class DetallesDto implements DetallesOferta {
+  @IsOptional()
+  @IsString()
+  @MaxLength(80, { message: 'La marca admite hasta 80 caracteres' })
+  marca?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'El modelo es el año del vehículo' })
+  @Min(1950, { message: 'El modelo es el año del vehículo' })
+  @Max(2100, { message: 'El modelo es el año del vehículo' })
+  anio?: number;
+
+  @IsOptional()
+  @IsIn(TRANSMISIONES)
+  transmision?: DetallesOferta['transmision'];
+
+  @IsOptional()
+  @IsIn(MODALIDADES)
+  modalidad?: DetallesOferta['modalidad'];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  empresaTransporte?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'La duración va en horas completas' })
+  @Min(1, { message: 'La duración es de mínimo 1 hora' })
+  @Max(24, { message: 'La duración es de máximo 24 horas' })
+  duracionHoras?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  idiomas?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500, { message: 'Lo que incluye admite hasta 500 caracteres' })
+  incluye?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  horarios?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  tarjetaGuia?: string;
+}
+
+/** Un alojamiento es lo que se publica si no se dice otra cosa. */
+const esAlojamiento = (datos: PropiedadDto) =>
+  (datos.tipo ?? 'ALOJAMIENTO') === 'ALOJAMIENTO';
+
 // Los largos máximos siguen al formulario (título) o a la columna (descripción,
 // varchar(1000)): sin ellos, un texto más largo llegaba a la base y respondía 500.
 export class PropiedadDto {
+  @IsOptional()
+  @IsIn(TIPOS_OFERTA, { message: 'No existe ese tipo de publicación' })
+  tipo?: TipoOferta;
+
   @IsString()
   @IsNotEmpty({ message: 'El título es obligatorio' })
   @MaxLength(120, { message: 'El título admite hasta 120 caracteres' })
@@ -32,24 +99,36 @@ export class PropiedadDto {
   @MaxLength(200, { message: 'La dirección admite hasta 200 caracteres' })
   direccion: string;
 
+  @ValidateIf(esAlojamiento)
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(50)
-  habitaciones: number;
+  habitaciones?: number;
 
+  @ValidateIf(esAlojamiento)
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(50)
-  banos: number;
+  banos?: number;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DetallesDto)
+  detalles?: DetallesDto;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20, { message: 'El RNT admite hasta 20 caracteres' })
+  rnt?: string;
 
   /** En pesos. Opcional en la API para no romper a quien edita algo publicado sin precio. */
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'El precio por noche va en pesos, sin decimales' })
-  @Min(10_000, { message: 'El precio por noche es de mínimo $10.000' })
-  @Max(10_000_000, { message: 'El precio por noche es de máximo $10.000.000' })
+  @IsInt({ message: 'El precio va en pesos, sin decimales' })
+  @Min(10_000, { message: 'El precio es de mínimo $10.000' })
+  @Max(10_000_000, { message: 'El precio es de máximo $10.000.000' })
   precioPorNoche?: number;
 
   /** Personas que recibe. Opcional por lo mismo que el precio. */
@@ -110,10 +189,12 @@ function aUbicacion(municipio: Propiedad['municipio']) {
 export function aResumen(propiedad: Propiedad) {
   return {
     id: propiedad.id,
+    tipo: propiedad.tipo,
     titulo: propiedad.titulo,
     direccion: propiedad.direccion,
-    habitaciones: propiedad.habitaciones,
-    banos: propiedad.banos,
+    habitaciones: propiedad.habitaciones ?? null,
+    banos: propiedad.banos ?? null,
+    detalles: propiedad.detalles ?? null,
     precioPorNoche: propiedad.precioPorNoche ?? null,
     capacidad: propiedad.capacidad ?? null,
     categoria: propiedad.categoria,
@@ -138,6 +219,7 @@ export function imagenesOrdenadas(propiedad: Propiedad): Imagen[] {
 export function aDetalle(propiedad: Propiedad) {
   return {
     ...aResumen(propiedad),
+    rnt: propiedad.rnt ?? null,
     descripcion: propiedad.descripcion,
     normas: propiedad.normas,
     saludYSeguridad: propiedad.saludYSeguridad,
@@ -153,6 +235,8 @@ export function aDetalle(propiedad: Propiedad) {
           id: propiedad.duenio.id,
           nombre: propiedad.duenio.nombre,
           apellido: propiedad.duenio.apellido,
+          presentacion: propiedad.duenio.presentacion ?? null,
+          idiomas: propiedad.duenio.idiomas ?? null,
         }
       : null,
   };

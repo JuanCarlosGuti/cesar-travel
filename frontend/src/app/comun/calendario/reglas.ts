@@ -1,5 +1,6 @@
 import { diasEntre, diaSemana, sumarDias } from '../../nucleo/fechas';
 import { RangoOcupado } from '../../nucleo/modelos';
+import { TipoOferta } from '../../nucleo/ofertas';
 
 /*
  * Las reglas de reservas.service.ts, para no ofrecer fechas que el backend rechazaría.
@@ -23,7 +24,7 @@ export function problemaDeEntrada(
   ocupados: RangoOcupado[],
 ): string | null {
   if (dia < hoy) {
-    return 'La entrada no puede ser en el pasado.';
+    return 'Ese día ya pasó: no se puede reservar en el pasado.';
   }
   if (diasEntre(hoy, dia) > MAX_ANTICIPACION_DIAS) {
     return 'Solo se puede reservar con hasta un año de anticipación.';
@@ -36,12 +37,18 @@ export function problemaDeSalida(
   dia: string,
   entrada: string,
   ocupados: RangoOcupado[],
+  tipo: TipoOferta = 'ALOJAMIENTO',
 ): string | null {
+  const esVehiculo = tipo === 'VEHICULO';
   if (dia <= entrada) {
-    return 'La fecha de salida debe ser posterior a la de entrada.';
+    return esVehiculo
+      ? 'La entrega debe ser después de la recogida.'
+      : 'La fecha de salida debe ser posterior a la de entrada.';
   }
   if (diasEntre(entrada, dia) > MAX_NOCHES) {
-    return `La estadía máxima es de ${MAX_NOCHES} noches.`;
+    return esVehiculo
+      ? `El alquiler máximo es de ${MAX_NOCHES} días.`
+      : `La estadía máxima es de ${MAX_NOCHES} noches.`;
   }
   return seCruza(entrada, dia, ocupados)
     ? 'Esas fechas se cruzan con una reserva existente. Elige otro rango.'
@@ -53,8 +60,12 @@ export function problemaDeEstadia(
   salida: string,
   hoy: string,
   ocupados: RangoOcupado[],
+  tipo: TipoOferta = 'ALOJAMIENTO',
 ): string | null {
-  return problemaDeEntrada(entrada, hoy, ocupados) ?? problemaDeSalida(salida, entrada, ocupados);
+  return (
+    problemaDeEntrada(entrada, hoy, ocupados) ??
+    problemaDeSalida(salida, entrada, ocupados, tipo)
+  );
 }
 
 // Meses (`yyyy-MM`) ---------------------------------------------------------

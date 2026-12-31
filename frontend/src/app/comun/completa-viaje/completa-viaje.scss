@@ -1,0 +1,84 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+
+h2 {
+  font-family: $fontSerif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+ul {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  background: $light;
+  border: 1px solid rgba($Dark, 0.1);
+  border-radius: 14px;
+  color: $Dark;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  text-align: left;
+  text-decoration: none;
+
+  &:hover {
+    border-color: $colorPpal;
+    box-shadow: 0 8px 20px rgba($Dark, 0.14);
+  }
+
+  &:focus-visible {
+    outline: 3px solid $colorClaro;
+  }
+}
+
+img {
+  display: block;
+  height: 130px;
+  object-fit: cover;
+  width: 100%;
+}
+
+.texto {
+  display: grid;
+  font-size: 0.88rem;
+  gap: 4px;
+  padding: 12px 14px 14px;
+
+  strong {
+    font-size: 0.98rem;
+    line-height: 1.3;
+  }
+}
+
+small {
+  color: rgba($Dark, 0.7);
+  font-size: 0.82rem;
+}
+
+.tipo {
+  color: $colorClaro;
+  font-weight: 700;
+}
+
+// En celular, foto pequeña al lado: cuatro fotos grandes seguidas alargaban la ficha.
+@include breakpoint-down('medium') {
+  a {
+    display: flex;
+  }
+
+  img {
+    flex: 0 0 104px;
+    height: auto;
+    width: 104px;
+  }
+}

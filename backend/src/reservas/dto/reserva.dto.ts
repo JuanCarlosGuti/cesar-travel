@@ -11,6 +11,7 @@ import {
 import { Type } from 'class-transformer';
 import { diasEntre } from '../../comun/fechas';
 import { imagenesOrdenadas } from '../../propiedades/dto/propiedad.dto';
+import { totalDe } from '../../propiedades/ofertas';
 import { Reserva } from '../entidades/reserva.entity';
 
 // Solo la fecha, sin hora: las reglas comparan yyyy-MM-dd como texto, y un
@@ -63,9 +64,15 @@ export function aReservaResponse(reserva: Reserva) {
     horaLlegada: reserva.horaLlegada,
     personas: reserva.personas ?? null,
     noches,
-    total: reserva.precioPorNoche ? reserva.precioPorNoche * noches : null,
+    total: totalDe(
+      reserva.propiedad.tipo,
+      reserva.precioPorNoche,
+      noches,
+      reserva.personas,
+    ),
     propiedad: {
       id: reserva.propiedad.id,
+      tipo: reserva.propiedad.tipo,
       titulo: reserva.propiedad.titulo,
       direccion: reserva.propiedad.direccion,
       categoria: reserva.propiedad.categoria?.titulo ?? '',
@@ -88,6 +95,7 @@ export function aOcupanteResponse(reserva: Reserva) {
     id: reserva.id,
     entrada: reserva.entrada,
     salida: reserva.salida,
+    horaLlegada: reserva.horaLlegada,
     personas: reserva.personas ?? null,
     huesped: {
       id: reserva.huesped.id,

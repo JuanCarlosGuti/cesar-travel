@@ -24,17 +24,10 @@
       <span>{{ ubicacion() }}</span>
     </p>
 
-    <p class="datos">
-      @if (propiedad().capacidad; as n) {
-        Hasta {{ n }} {{ n === 1 ? 'persona' : 'personas' }} ·
-      }
-      {{ propiedad().habitaciones }}
-      {{ propiedad().habitaciones === 1 ? 'habitación' : 'habitaciones' }} ·
-      {{ propiedad().banos }} {{ propiedad().banos === 1 ? 'baño' : 'baños' }}
-    </p>
+    <p class="datos">{{ datos() }}</p>
 
     @if (propiedad().precioPorNoche; as precio) {
-      <p class="precio"><strong>{{ precio | pesos }}</strong> por noche</p>
+      <p class="precio"><strong>{{ precio | pesos }}</strong> {{ por() }}</p>
     }
 
     <a class="ver" [routerLink]="['/propiedades', propiedad().id]" [queryParams]="estadia()"

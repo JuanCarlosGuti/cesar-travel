@@ -6,6 +6,44 @@
   width: 100%;
 }
 
+.pestanas {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.pestana {
+  align-items: center;
+  background: rgba($Dark, 0.55);
+  border: 1px solid rgba($light, 0.35);
+  border-radius: 999px;
+  color: $light;
+  cursor: pointer;
+  display: inline-flex;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  gap: 8px;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+
+  &:hover {
+    border-color: $colorPpal;
+  }
+
+  &:focus-visible {
+    outline: 3px solid $colorPpal;
+    outline-offset: 2px;
+  }
+
+  &.activa {
+    background: $colorPpal;
+    border-color: $colorPpal;
+    color: $Dark;
+  }
+}
+
 .buscador {
   align-items: flex-end;
   background-color: rgba($light, 0.96);
@@ -88,5 +126,18 @@ input[type='date'] {
 
   .campo-municipio {
     grid-column: 1 / -1;
+  }
+}
+
+// Las tres caben en 320 px: ícono arriba y nombre debajo.
+@include breakpoint-down('small') {
+  .pestana {
+    border-radius: 12px;
+    flex: 1;
+    flex-direction: column;
+    font-size: 0.78rem;
+    gap: 2px;
+    min-height: 58px;
+    padding: 6px 4px;
   }
 }

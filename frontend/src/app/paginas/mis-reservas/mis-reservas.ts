@@ -7,6 +7,7 @@ import { forkJoin } from 'rxjs';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { ApiService } from '../../nucleo/api';
 import { Reserva } from '../../nucleo/modelos';
+import { OFERTAS, cuantos } from '../../nucleo/ofertas';
 import { PesosPipe } from '../../nucleo/precio';
 import { UbicacionPipe } from '../../nucleo/ubicacion';
 
@@ -73,6 +74,8 @@ export class MisReservasComponent {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
 
+  protected readonly ofertas = OFERTAS;
+  protected readonly cuantos = cuantos;
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly reservas = signal<Reserva[]>([]);
@@ -193,7 +196,7 @@ export class MisReservasComponent {
 
   protected cancelar(reserva: Reserva): void {
     const confirmado = confirm(
-      `¿Cancelar tu reserva en "${reserva.propiedad.titulo}"? Esta acción no se puede deshacer.`,
+      `¿Cancelar tu reserva de "${reserva.propiedad.titulo}"? Esta acción no se puede deshacer.`,
     );
     if (!confirmado) {
       return;

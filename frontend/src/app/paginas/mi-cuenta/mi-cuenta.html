@@ -5,7 +5,7 @@
     <!-- Sin contraseña no hay nada que cambiar ni que confirmar: se explica y ya. -->
     <p class="nota">
       Estás probando el sitio con una cuenta temporal. Se borra sola a las 24 horas, con las
-      reservas, los mensajes y los alojamientos que hayas creado.
+      reservas, los mensajes y las publicaciones que hayas creado.
     </p>
     <a routerLink="/registro" class="boton">Crear mi cuenta</a>
   } @else if (sesion.usuario(); as u) {
@@ -20,6 +20,25 @@
       <a routerLink="/legales/politica-de-datos">Política de tratamiento de datos</a>. Para
       corregirlos escribe a <a href="mailto:admin@crearcodecesar.com">admin@crearcodecesar.com</a>.
     </p>
+
+    <div class="bloque">
+      <h2>Tu presentación</h2>
+      <p>La ven quienes miran lo que ofreces. Cuenta de dónde eres y qué conoces.</p>
+      @if (mensajePerfil(); as m) {
+        <p [class]="m.ok ? 'exito' : 'alerta'" role="status">{{ m.texto }}</p>
+      }
+      <form class="formulario" (ngSubmit)="guardarPerfil()">
+        <label for="presentacion">Sobre ti</label>
+        <textarea id="presentacion" name="presentacion" rows="4" maxlength="600"
+                  [ngModel]="presentacion()" (ngModelChange)="presentacion.set($event)"></textarea>
+        <label for="idiomas">Idiomas que hablas</label>
+        <input id="idiomas" name="idiomas" type="text" maxlength="120" placeholder="Español, inglés"
+               [ngModel]="idiomas()" (ngModelChange)="idiomas.set($event)" />
+        <button type="submit" class="boton" [disabled]="guardandoPerfil()">
+          {{ guardandoPerfil() ? 'Guardando…' : 'Guardar presentación' }}
+        </button>
+      </form>
+    </div>
 
     <div class="bloque">
       <h2>Cambiar contraseña</h2>
@@ -51,8 +70,8 @@
         </p>
       } @else {
         <p>
-          Se borran para siempre tu cuenta, tus reservas, tus reseñas, tus mensajes y los
-          alojamientos que hayas publicado (con sus fotos y las reservas que tuvieran).
+          Se borran para siempre tu cuenta, tus reservas, tus reseñas, tus mensajes y todo
+          lo que hayas publicado (con sus fotos y las reservas que tuviera).
         </p>
 
         @if (error(); as mensaje) {

@@ -1,7 +1,7 @@
 # Del Valle al Mar
 
-Plataforma de alojamientos del **Cesar y La Guajira**: catálogo por municipio, búsqueda por
-fechas disponibles, reservas, reseñas de huéspedes y chat interno entre viajero y anfitrión.
+Alojamientos, vehículos y experiencias del **Cesar y La Guajira**: catálogo por municipio,
+búsqueda por fechas disponibles, reservas, reseñas y chat interno entre viajero y anfitrión.
 
 En producción: **https://delvallealmar.com**. El repositorio, los paquetes y la base
 conservan el nombre original del proyecto, `cesar-travel`; la marca visible es Del Valle
@@ -32,7 +32,7 @@ Abrir **http://localhost:3000** — documentación de la API en `/api/docs` (Swa
 fuera de producción).
 
 La primera vez, la base se crea sola y se siembra: los 1.122 municipios de Colombia más 2
-destinos turísticos, 4 categorías, 28 alojamientos de demostración en 12 lugares del Cesar
+destinos turísticos, 4 categorías, 28 alojamientos, 6 vehículos y 6 experiencias de demostración en el Cesar
 y La Guajira repartidos entre 6 anfitriones ficticios (uno por zona, cuentas de usuario
 normal) y una cuenta ADMIN (`anfitrion@delvallealmar.com`), que no es dueña de ningún
 alojamiento. El seed solo corre si la base está vacía, así que es seguro en cada arranque.
@@ -47,7 +47,7 @@ Los anfitriones (`ANFITRIONES_DEMO` en `backend/src/database/datos-demo.ts`) ent
 local con `desarrollo-local`. En producción se crean con una contraseña aleatoria que nadie
 conoce, y un ADMIN les asigna una desde `/admin` → Usuarios.
 
-El sitio es una **demostración**: los alojamientos del catálogo son ficticios y un aviso
+El sitio es una **demostración**: lo publicado en el catálogo es ficticio y un aviso
 visible en todas las páginas lo dice.
 
 Para desarrollar el frontend con recarga automática: `npm run front`

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { ApiService } from '../../nucleo/api';
 import { PropiedadResumen } from '../../nucleo/modelos';
+import { OFERTAS, datosDe } from '../../nucleo/ofertas';
 import { PesosPipe } from '../../nucleo/precio';
 import { UbicacionPipe } from '../../nucleo/ubicacion';
 import { SesionService } from '../../nucleo/sesion';
@@ -33,6 +34,8 @@ export class MisPropiedadesComponent {
   private readonly api = inject(ApiService);
   private readonly sesion = inject(SesionService);
 
+  protected readonly ofertas = OFERTAS;
+  protected readonly datosDe = datosDe;
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly propiedades = signal<PropiedadResumen[]>([]);

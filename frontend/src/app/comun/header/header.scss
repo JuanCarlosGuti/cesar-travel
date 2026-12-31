@@ -137,19 +137,20 @@
 // Usuario con sesión --------------------------------------------------------
 
 .usuario {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  position: relative;
   padding-left: 20px;
   border-left: 1px solid rgba($colorFondo, 0.2);
 }
 
 .usuario__avatar {
+  position: relative;
   display: grid;
-  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   background-color: $colorPpal;
   color: $Dark;
@@ -158,18 +159,55 @@
   flex-shrink: 0;
 }
 
-// En la barra de escritorio no cabe junto a los enlaces (y menos con el de
-// Administración): ahí el nombre lo dan las iniciales. En el menú desplegable del
-// móvil sí hay espacio y el saludo vuelve (ver el bloque de la hamburguesa).
-.usuario__saludo {
-  display: none;
-  color: $colorFondo;
-  font-size: 0.9rem;
-  white-space: nowrap;
+// Mensajes sin leer, a la vista aunque el menú esté cerrado.
+.punto {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid $Dark;
+  border-radius: 50%;
+  background-color: $colorAccent;
+}
 
-  @include breakpoint-down('large') {
-    display: none;
+// Lo de cada quien cuelga del avatar: en la barra van las tres cosas que se buscan.
+.cuenta {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 240px;
+  padding: 16px;
+  border: 1px solid rgba($colorFondo, 0.18);
+  border-radius: 12px;
+  background-color: $Dark;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.35);
+
+  .enlace {
+    padding: 10px 2px;
   }
+
+  .salir {
+    margin-top: 10px;
+  }
+}
+
+.cuenta--abierta {
+  display: flex;
+}
+
+.usuario__saludo {
+  padding-bottom: 8px;
+  color: rgba($colorFondo, 0.8);
+  font-size: 0.88rem;
+}
+
+.enlace--publicar {
+  color: $colorPpal;
+  font-weight: 700;
 }
 
 .salir {
@@ -179,6 +217,7 @@
   color: $colorFondo;
   font-family: inherit;
   font-size: 0.82rem;
+  min-height: 40px;
   padding: 6px 10px;
   cursor: pointer;
   white-space: nowrap;
@@ -216,9 +255,9 @@
 
 // Móvil ---------------------------------------------------------------------
 
-// Hamburguesa por debajo de 1280 px y no de 768: con cinco enlaces (seis para un
-// ADMIN) la barra completa solo cabe desde ese ancho, y en tablets se desbordaba.
-@include breakpoint-down('large') {
+// Hamburguesa por debajo de 1100 px y no de 768: con cuatro enlaces y los dos botones,
+// en tabletas se desbordaba.
+@media (max-width: 68.7375rem) {
   .hamburguesa {
     display: flex;
   }
@@ -264,18 +303,25 @@
   }
 
   .usuario {
-    flex-wrap: wrap;
     padding: 12px 0 0;
     border-left: none;
-    border-top: 1px solid rgba($colorFondo, 0.2);
   }
 
-  .usuario__saludo {
-    display: inline;
+  .usuario__avatar {
+    display: none;
   }
 
-  .salir {
-    margin-left: auto;
+  .cuenta {
+    position: static;
+    display: flex;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+
+    .enlace {
+      padding: 12px 4px;
+    }
   }
 
   .menu__negocio {

@@ -816,6 +816,210 @@ describe('Reglas de negocio (e2e)', () => {
     });
   });
 
+  describe('vehículos y experiencias', () => {
+    let municipioId: number;
+    let alojamiento: { categoria: number; servicio: number };
+    const cat: Record<string, number> = {};
+    const car: Record<string, number> = {};
+    const ids: Record<string, number> = {};
+    const comoAnfitrion = () => `Bearer ${tokenAnfitrion}`;
+
+    const publicar = (tipo: string, extra: object = {}) =>
+      servidor
+        .post('/api/propiedades')
+        .set('Authorization', comoAnfitrion())
+        .send({
+          tipo,
+          titulo: `Prueba ${tipo}`,
+          descripcion: 'x',
+          direccion: 'x',
+          precioPorNoche: 50_000,
+          capacidad: 4,
+          categoriaId: cat[tipo],
+          municipioId,
+          caracteristicaIds: [car[tipo]],
+          detalles:
+            tipo === 'VEHICULO'
+              ? { marca: 'Jimny', modalidad: 'SIN_CONDUCTOR' }
+              : { duracionHoras: 3 },
+          ...extra,
+        });
+    const visitante = async () =>
+      (await servidor.post('/api/demo/entrar').send({ papel: 'huesped' })).body
+        .token as string;
+    const reservar = (
+      token: string,
+      id: number,
+      dia: number,
+      dias: number,
+      personas?: number,
+    ) =>
+      servidor
+        .post('/api/reservas')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          propiedadId: id,
+          entrada: fecha(dia),
+          salida: fecha(dia + dias),
+          ...(personas ? { personas } : {}),
+        });
+
+    beforeAll(async () => {
+      const m = usuarios.manager;
+      const base = (await servidor.get(`/api/propiedades/${propiedadId}`)).body;
+      municipioId = base.municipio.id;
+      alojamiento = {
+        categoria: base.categoria.id,
+        servicio: base.caracteristicas[0].id,
+      };
+      for (const tipo of ['VEHICULO', 'EXPERIENCIA'] as const) {
+        cat[tipo] = (await m.save(Categoria, { tipo, titulo: tipo })).id;
+        car[tipo] = (
+          await m.save(Caracteristica, { tipo, nombre: tipo, icono: 'x' })
+        ).id;
+        const { body } = await publicar(tipo).expect(201);
+        ids[tipo] = body.id;
+      }
+    });
+
+    it('lo de antes sigue siendo un alojamiento, y cada catálogo trae solo lo suyo', async () => {
+      const { body } = await servidor.get(`/api/propiedades/${propiedadId}`);
+      expect(body.tipo).toBe('ALOJAMIENTO');
+      const de = async (tipo: string) =>
+        (await servidor.get(`/api/propiedades?tipo=${tipo}`)).body.map(
+          (p: { tipo: string }) => p.tipo,
+        ) as string[];
+      expect(await de('VEHICULO')).toEqual(['VEHICULO']);
+      expect(new Set(await de('ALOJAMIENTO'))).toEqual(
+        new Set(['ALOJAMIENTO']),
+      );
+      const categorias = await servidor.get('/api/categorias?tipo=EXPERIENCIA');
+      expect(categorias.body).toHaveLength(1);
+      const conVehiculos = await servidor.get(
+        '/api/municipios?conPropiedades=true&tipo=VEHICULO',
+      );
+      expect(conVehiculos.body).toHaveLength(1);
+    });
+
+    it('un vehículo con conductor exige la empresa de transporte habilitada', async () => {
+      const con = { marca: 'Van', modalidad: 'CON_CONDUCTOR' };
+      const sinEmpresa = await publicar('VEHICULO', { detalles: con });
+      expect(sinEmpresa.status).toBe(400);
+      expect(sinEmpresa.body.message).toContain('habilitada');
+      const bien = await publicar('VEHICULO', {
+        detalles: { ...con, empresaTransporte: 'Transportes X' },
+      }).expect(201);
+      expect(bien.body.detalles.empresaTransporte).toBe('Transportes X');
+      await usuarios.manager.delete(Propiedad, bien.body.id);
+    });
+
+    it('no mezcla tipos: ni categorías ni servicios ajenos, ni cambiar de tipo', async () => {
+      await publicar('VEHICULO', {
+        categoriaId: alojamiento.categoria,
+      }).expect(400);
+      await publicar('VEHICULO', {
+        caracteristicaIds: [alojamiento.servicio],
+      }).expect(400);
+      await publicar('EXPERIENCIA', { detalles: {} }).expect(400);
+      await servidor
+        .put(`/api/propiedades/${ids['VEHICULO']}`)
+        .set('Authorization', comoAnfitrion())
+        .send({
+          tipo: 'EXPERIENCIA',
+          titulo: 'x',
+          descripcion: 'x',
+          direccion: 'x',
+          categoriaId: cat['EXPERIENCIA'],
+          municipioId,
+          caracteristicaIds: [car['EXPERIENCIA']],
+          detalles: { duracionHoras: 1 },
+        })
+        .expect(400);
+    });
+
+    it('un vehículo se cobra por día y no se presta dos veces', async () => {
+      const token = await visitante();
+      const { body } = await reservar(token, ids['VEHICULO'], 20, 3, 2);
+      expect(body).toMatchObject({ noches: 3, total: 150_000 });
+      expect(body.propiedad.tipo).toBe('VEHICULO');
+      await reservar(await visitante(), ids['VEHICULO'], 21, 1).expect(409);
+    });
+
+    it('una experiencia se cobra por persona y la comparten varios hasta llenar los cupos', async () => {
+      const id = ids['EXPERIENCIA'];
+      const uno = await reservar(await visitante(), id, 20, 1, 3).expect(201);
+      expect(uno.body.total).toBe(150_000);
+
+      const ocupados = async () =>
+        (await servidor.get(`/api/reservas/disponibilidad/${id}`))
+          .body as object[];
+      const enElRango = async (dias: number) =>
+        (
+          await servidor.get(
+            `/api/reservas/ocupadas?desde=${fecha(20)}&hasta=${fecha(20 + dias)}`,
+          )
+        ).body as number[];
+      expect(await ocupados()).toHaveLength(0);
+      expect(await enElRango(1)).not.toContain(id);
+
+      const sinCupo = await reservar(await visitante(), id, 20, 1, 2);
+      expect(sinCupo.status).toBe(409);
+      expect(sinCupo.body.message).toContain('solo quedan 1 cupo');
+
+      await reservar(await visitante(), id, 20, 1, 1).expect(201);
+      expect(await ocupados()).toEqual([
+        { entrada: fecha(20), salida: fecha(21) },
+      ]);
+      expect(await enElRango(1)).toContain(id);
+      // Al día siguiente todavía hay cupo: sigue sirviendo para quien viene dos días.
+      expect(await enElRango(2)).not.toContain(id);
+    });
+
+    it('una experiencia es de un solo día', async () => {
+      await reservar(await visitante(), ids['EXPERIENCIA'], 40, 2, 1).expect(
+        400,
+      );
+    });
+
+    it('sugiere lo de los otros tipos en la misma zona', async () => {
+      const { body } = await servidor
+        .get(`/api/propiedades/${propiedadId}/cerca`)
+        .expect(200);
+      expect(body.map((p: { tipo: string }) => p.tipo).sort()).toEqual([
+        'EXPERIENCIA',
+        'VEHICULO',
+      ]);
+    });
+
+    it('la página del anfitrión existe solo si ofrece algo, y no muestra su correo', async () => {
+      await servidor
+        .put('/api/auth/perfil')
+        .set('Authorization', comoAnfitrion())
+        .send({ presentacion: 'Conozco Palomino', idiomas: 'Español' })
+        .expect(200);
+      const ana = await usuarios.findOneByOrFail({ email: 'ana@test.co' });
+      const beto = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      const { body } = await servidor
+        .get(`/api/anfitriones/${ana.id}`)
+        .expect(200);
+      expect(body.presentacion).toBe('Conozco Palomino');
+      expect(body.ofertas.length).toBeGreaterThan(2);
+      expect(JSON.stringify(body)).not.toContain('ana@test.co');
+      await servidor.get(`/api/anfitriones/${beto.id}`).expect(404);
+    });
+
+    it('siembra las ofertas de demostración una sola vez', async () => {
+      const antes = await usuarios.manager.count(Propiedad);
+      // Ya hay categorías de estos tipos: no vuelve a sembrar.
+      await seed.sembrarOfertas();
+      expect(await usuarios.manager.count(Propiedad)).toBe(antes);
+    });
+
+    afterAll(async () => {
+      await usuarios.manager.delete(Propiedad, Object.values(ids));
+    });
+  });
+
   describe('entrar a probar sin registrarse', () => {
     const entrar = async (papel: string) =>
       (await servidor.post('/api/demo/entrar').send({ papel }).expect(201))

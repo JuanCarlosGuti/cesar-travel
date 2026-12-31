@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
@@ -16,6 +17,7 @@ import {
   CambiarPasswordDto,
   EliminarCuentaDto,
   LoginDto,
+  PerfilDto,
   RegistroDto,
 } from './dto/auth.dto';
 
@@ -72,6 +74,22 @@ export class AuthController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
     await this.auth.cambiarPassword(usuario, datos.actual, datos.nueva);
+  }
+
+  /** La presentación pública de quien ofrece algo (GET /api/anfitriones/:id). */
+  @Get('perfil')
+  @UseGuards(JwtGuard)
+  perfil(@UsuarioActual() usuario: UsuarioAutenticado) {
+    return this.auth.perfil(usuario);
+  }
+
+  @Put('perfil')
+  @UseGuards(JwtGuard)
+  guardarPerfil(
+    @Body() datos: PerfilDto,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.auth.guardarPerfil(usuario, datos);
   }
 
   /** La sesión actual, para que el frontend valide el token guardado al arrancar. */

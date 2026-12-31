@@ -70,7 +70,8 @@
   font-weight: 600;
   line-height: 1.12;
   margin: 0 0 16px;
-  max-width: 18ch;
+  max-width: 20ch;
+  text-wrap: balance;
 }
 
 .bajada {
@@ -101,12 +102,17 @@
   padding: 56px 0;
 }
 
-.categorias-seccion {
+.seccion:nth-of-type(odd) {
   background-color: rgba($light, 0.55);
 }
 
 .seccion-encabezado {
-  margin-bottom: 28px;
+  align-items: end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  justify-content: space-between;
+  margin-bottom: 24px;
 
   h2 {
     font-family: $fontSerif;
@@ -126,10 +132,44 @@
 // Categorías
 // ---------------------------------------------------------------------------
 
+.ver-todo {
+  color: $colorClaro;
+  font-weight: 600;
+  padding: 8px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+
+  a {
+    align-items: center;
+    background: $light;
+    border: 1px solid rgba($Dark, 0.2);
+    border-radius: 999px;
+    color: $Dark;
+    display: inline-flex;
+    font-size: 0.92rem;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 18px;
+
+    &:hover {
+      background: rgba($colorPpal, 0.2);
+      border-color: $colorPpal;
+    }
+  }
+}
+
 .grilla-categorias {
   display: grid;
-  gap: 20px;
-  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  grid-template-columns: repeat(5, 1fr);
+  margin-bottom: 28px;
 }
 
 .categoria {
@@ -206,12 +246,83 @@
 }
 
 // ---------------------------------------------------------------------------
+// Ofrecer lo propio
+// ---------------------------------------------------------------------------
+
+.ofrece {
+  background: $colorSupport;
+  color: $light;
+  padding: 60px 0 64px;
+
+  h2 {
+    font-family: $fontSerif;
+    font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0 0 10px;
+    max-width: 24ch;
+  }
+
+  p {
+    margin: 0 0 28px;
+    max-width: 60ch;
+  }
+}
+
+.ofrece-opciones {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, 1fr);
+
+  a {
+    background: $colorFondo;
+    border-radius: 14px;
+    color: $Dark;
+    display: grid;
+    gap: 4px;
+    justify-items: start;
+    padding: 20px 22px;
+
+    &:hover {
+      background: $light;
+    }
+
+    &:focus-visible {
+      outline: 3px solid $colorPpal;
+      outline-offset: 3px;
+    }
+  }
+
+  app-icono-oferta {
+    color: $colorAccent;
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+  }
+
+  strong {
+    font-family: $fontSerif;
+    font-size: 1.2rem;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Responsive
 // ---------------------------------------------------------------------------
 
-@include breakpoint-down('large') {
+// Las categorías van en una fila que se desliza: cinco en dos columnas dejaban un hueco.
+@media (max-width: 61.9375rem) {
   .grilla-categorias {
-    grid-template-columns: repeat(2, 1fr);
+    grid-auto-columns: 168px;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    margin-inline: -20px;
+    overflow-x: auto;
+    padding: 4px 20px 12px;
+    scroll-snap-type: x proximity;
+  }
+
+  .categoria {
+    scroll-snap-align: center;
   }
 }
 
@@ -234,16 +345,28 @@
     padding: 92px 16px 48px;
   }
 
-  .grilla-propiedades {
+  .seccion {
+    padding: 40px 0;
+  }
+
+  .ofrece-opciones {
     grid-template-columns: 1fr;
   }
-}
 
-// Dos por fila también en celular: en una sola columna eran cuatro fotos grandes antes
-// del primer alojamiento.
-@include breakpoint-down('small') {
-  .grilla-categorias {
-    gap: 12px;
+  // Doce tarjetas apiladas eran una página larguísima: cada sección se desliza de lado.
+  .grilla-propiedades {
+    gap: 14px;
+    grid-auto-columns: min(82%, 330px);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    margin-inline: -20px;
+    overflow-x: auto;
+    padding: 4px 20px 16px;
+    scroll-snap-type: x proximity;
+
+    app-tarjeta-propiedad {
+      scroll-snap-align: center;
+    }
   }
 
   .categoria img,

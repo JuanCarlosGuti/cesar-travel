@@ -12,12 +12,7 @@ import { PesosPipe } from '../../nucleo/precio';
   template: `
     <p class="precio">
       @if (precio(); as valor) {
-        @if (noches(); as n) {
-          <strong>{{ valor * n | pesos }}</strong>
-          <span>por {{ n }} {{ n === 1 ? 'noche' : 'noches' }}</span>
-        } @else {
-          <strong>{{ valor | pesos }}</strong> <span>por noche</span>
-        }
+        <strong>{{ valor | pesos }}</strong> <span>{{ detalle() }}</span>
       } @else {
         <span>Precio por confirmar</span>
       }
@@ -29,6 +24,7 @@ import { PesosPipe } from '../../nucleo/precio';
 })
 export class BarraReservaComponent {
   readonly precio = input<number | null>(null);
-  readonly noches = input(0);
+  /** Por qué es ese precio: "por noche", "por 3 días", "por persona". */
+  readonly detalle = input('');
   readonly reservar = output<void>();
 }

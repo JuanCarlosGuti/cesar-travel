@@ -26,14 +26,37 @@ export const rutas: Routes = [
       import('./paginas/registro/registro').then((m) => m.RegistroComponent),
   },
   {
-    path: 'buscar',
-    title: 'Buscar alojamientos',
+    path: 'alojamientos',
+    title: 'Alojamientos',
+    data: { tipo: 'ALOJAMIENTO' },
     loadComponent: () =>
       import('./paginas/resultados/resultados').then((m) => m.ResultadosComponent),
   },
   {
+    path: 'vehiculos',
+    title: 'Vehículos',
+    data: { tipo: 'VEHICULO' },
+    loadComponent: () =>
+      import('./paginas/resultados/resultados').then((m) => m.ResultadosComponent),
+  },
+  {
+    path: 'experiencias',
+    title: 'Experiencias',
+    data: { tipo: 'EXPERIENCIA' },
+    loadComponent: () =>
+      import('./paginas/resultados/resultados').then((m) => m.ResultadosComponent),
+  },
+  // De cuando solo había alojamientos: los enlaces compartidos siguen sirviendo.
+  { path: 'buscar', redirectTo: 'alojamientos' },
+  {
+    path: 'anfitriones/:id',
+    title: 'Anfitrión',
+    loadComponent: () =>
+      import('./paginas/anfitrion/anfitrion').then((m) => m.AnfitrionComponent),
+  },
+  {
     path: 'propiedades/:id',
-    title: 'Alojamiento',
+    title: 'Ficha',
     loadComponent: () =>
       import('./paginas/detalle/detalle').then((m) => m.DetalleComponent),
   },
@@ -53,7 +76,7 @@ export const rutas: Routes = [
   },
   {
     path: 'mis-propiedades',
-    title: 'Mis alojamientos',
+    title: 'Mis publicaciones',
     canActivate: [sesionGuard],
     loadComponent: () =>
       import('./paginas/mis-propiedades/mis-propiedades').then(
@@ -62,14 +85,14 @@ export const rutas: Routes = [
   },
   {
     path: 'publicar',
-    title: 'Publicar alojamiento',
+    title: 'Publicar',
     canActivate: [sesionGuard],
     loadComponent: () =>
       import('./paginas/publicar/publicar').then((m) => m.PublicarComponent),
   },
   {
     path: 'publicar/:id',
-    title: 'Editar alojamiento',
+    title: 'Editar publicación',
     canActivate: [sesionGuard],
     loadComponent: () =>
       import('./paginas/publicar/publicar').then((m) => m.PublicarComponent),

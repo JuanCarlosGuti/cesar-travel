@@ -1,0 +1,73 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+
+dl {
+  display: grid;
+  gap: 14px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  margin: 0 0 24px;
+}
+
+dt {
+  color: rgba($Dark, 0.7);
+  font-size: 0.85rem;
+}
+
+dd {
+  font-weight: 600;
+  line-height: 1.5;
+  margin: 2px 0 0;
+}
+
+.persona {
+  align-items: flex-start;
+  background: $colorFondo;
+  border-radius: 12px;
+  display: flex;
+  gap: 18px;
+  padding: 22px;
+}
+
+.avatar {
+  background: $colorSupport;
+  border-radius: 50%;
+  color: $light;
+  display: grid;
+  flex: 0 0 60px;
+  font-family: $fontSerif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  height: 60px;
+  place-items: center;
+}
+
+h2 {
+  font-family: $fontSerif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+p {
+  line-height: 1.6;
+  margin: 0 0 8px;
+  max-width: 65ch;
+  white-space: pre-line;
+}
+
+.idiomas {
+  color: rgba($Dark, 0.7);
+  font-size: 0.9rem;
+}
+
+a {
+  color: $colorClaro;
+  display: inline-block;
+  font-weight: 600;
+  padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

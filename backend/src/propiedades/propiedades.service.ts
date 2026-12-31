@@ -10,6 +10,7 @@ import {
   In,
   LessThanOrEqual,
   MoreThanOrEqual,
+  Not,
   Repository,
 } from 'typeorm';
 import sharp from 'sharp';
@@ -21,6 +22,7 @@ import { Municipio } from '../catalogo/entidades/municipio.entity';
 import { PropiedadDto } from './dto/propiedad.dto';
 import { Imagen } from './entidades/imagen.entity';
 import { Propiedad } from './entidades/propiedad.entity';
+import { detallesDe, TEXTOS, TipoOferta } from './ofertas';
 
 const TIPOS_IMAGEN_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
 export const TAMANIO_MAXIMO_BYTES = 8 * 1024 * 1024;
@@ -37,7 +39,12 @@ const CALIDAD_WEBP = 82;
 
 export type OrdenCatalogo = 'precio_asc' | 'precio_desc';
 
+/** Hasta dónde se sugiere algo para completar el viaje, y cuántas cosas de cada tipo. */
+const CERCA_KM = 130;
+const SUGERENCIAS_POR_TIPO = 2;
+
 export interface FiltrosCatalogo {
+  tipo?: TipoOferta;
   categoriaId?: number;
   municipioId?: number;
   /** Alojamientos donde caben al menos estas personas. */
@@ -65,6 +72,9 @@ export class PropiedadesService {
 
   async buscar(filtros: FiltrosCatalogo): Promise<Propiedad[]> {
     const where: FindOptionsWhere<Propiedad> = {};
+    if (filtros.tipo) {
+      where.tipo = filtros.tipo;
+    }
     if (filtros.categoriaId) {
       where.categoria = { id: filtros.categoriaId };
     }
@@ -118,6 +128,52 @@ export class PropiedadesService {
     return propiedad;
   }
 
+  /**
+   * Con qué completar el viaje desde una ficha: lo más cercano de los otros tipos. A quien
+   * mira un alojamiento le salen vehículos y experiencias de la zona, y al revés.
+   */
+  async cercaDe(
+    id: number,
+    solicitante?: UsuarioAutenticado,
+  ): Promise<Propiedad[]> {
+    const base = await this.buscarVisible(id, solicitante);
+    const otras = await this.propiedades.find({
+      where: { tipo: Not(base.tipo) },
+      order: { id: 'ASC' },
+    });
+    const cercanas = otras
+      .filter((p) => !p.duenio?.pruebaVence)
+      .map((p) => ({ p, km: distanciaKm(base.municipio, p.municipio) }))
+      .filter(({ km }) => km <= CERCA_KM)
+      .sort((a, b) => a.km - b.km);
+    const cuantas = new Map<TipoOferta, number>();
+    return cercanas
+      .filter(({ p }) => {
+        const van = cuantas.get(p.tipo) ?? 0;
+        cuantas.set(p.tipo, van + 1);
+        return van < SUGERENCIAS_POR_TIPO;
+      })
+      .map(({ p }) => p);
+  }
+
+  /** Página pública de un anfitrión: no existe si no ofrece nada (ver AnfitrionesController). */
+  async perfilDe(
+    id: number,
+  ): Promise<{ anfitrion: Usuario; ofertas: Propiedad[] }> {
+    const anfitrion = await this.usuarios.findOneBy({ id });
+    const ofertas =
+      anfitrion && !anfitrion.pruebaVence && !anfitrion.bloqueado
+        ? await this.propiedades.find({
+            where: { duenio: { id } },
+            order: { id: 'ASC' },
+          })
+        : [];
+    if (!anfitrion || ofertas.length === 0) {
+      throw new NotFoundException(`No existe el anfitrión ${id}`);
+    }
+    return { anfitrion, ofertas };
+  }
+
   async buscarPorDuenio(
     duenioId: number,
     solicitante: UsuarioAutenticado,
@@ -136,6 +192,7 @@ export class PropiedadesService {
     duenio: UsuarioAutenticado,
   ): Promise<Propiedad> {
     const propiedad = this.propiedades.create();
+    propiedad.tipo = datos.tipo ?? 'ALOJAMIENTO';
     await this.aplicar(propiedad, datos);
     // El dueño sale del token, nunca del body: nadie puede publicar a nombre de otro.
     propiedad.duenio = await this.usuarios.findOneByOrFail({ id: duenio.id });
@@ -266,12 +323,23 @@ export class PropiedadesService {
     propiedad: Propiedad,
     datos: PropiedadDto,
   ): Promise<void> {
+    if (datos.tipo && datos.tipo !== propiedad.tipo) {
+      throw new BadRequestException(
+        'El tipo no se cambia después de publicar: publica uno nuevo',
+      );
+    }
+    const detalles = detallesDe(propiedad.tipo, datos.detalles);
     const categoria = await this.categorias.findOneBy({
       id: datos.categoriaId,
     });
     if (!categoria) {
       throw new NotFoundException(
         `No existe la categoría ${datos.categoriaId}`,
+      );
+    }
+    if (categoria.tipo !== propiedad.tipo) {
+      throw new BadRequestException(
+        'Esa categoría es de otro tipo de publicación',
       );
     }
     const municipio = await this.municipios.findOneBy({
@@ -289,11 +357,22 @@ export class PropiedadesService {
       throw new NotFoundException('Alguno de los servicios elegidos no existe');
     }
 
+    if (caracteristicas.some((c) => c.tipo !== propiedad.tipo)) {
+      throw new BadRequestException(
+        'Alguno de los servicios es de otro tipo de publicación',
+      );
+    }
+
     propiedad.titulo = datos.titulo.trim();
     propiedad.descripcion = datos.descripcion.trim();
     propiedad.direccion = datos.direccion.trim();
-    propiedad.habitaciones = datos.habitaciones;
-    propiedad.banos = datos.banos;
+    const conHabitaciones = propiedad.tipo === 'ALOJAMIENTO';
+    propiedad.habitaciones = conHabitaciones
+      ? (datos.habitaciones ?? null)
+      : null;
+    propiedad.banos = conHabitaciones ? (datos.banos ?? null) : null;
+    propiedad.detalles = detalles;
+    propiedad.rnt = datos.rnt?.trim() || null;
     // Si no viene, se conserva el que había: no mandarlo no es pedir que se borre.
     propiedad.precioPorNoche =
       datos.precioPorNoche ?? propiedad.precioPorNoche ?? null;
@@ -312,9 +391,35 @@ export class PropiedadesService {
   ): void {
     const esDuenio = propiedad.duenio?.id === solicitante.id;
     if (!esDuenio && solicitante.rol !== 'ADMIN') {
-      throw new ForbiddenException('No eres el anfitrión de este alojamiento');
+      throw new ForbiddenException(
+        `No eres el anfitrión de ${TEXTOS[propiedad.tipo].este}`,
+      );
     }
   }
+}
+
+/** En línea recta (haversine). Sin coordenadas solo cuenta estar en el mismo municipio. */
+function distanciaKm(a: Municipio, b: Municipio): number {
+  if (a.id === b.id) {
+    return 0;
+  }
+  if (
+    a.latitud == null ||
+    a.longitud == null ||
+    b.latitud == null ||
+    b.longitud == null
+  ) {
+    return Infinity;
+  }
+  const rad = Math.PI / 180;
+  const dLat = (b.latitud - a.latitud) * rad;
+  const dLon = (b.longitud - a.longitud) * rad;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.latitud * rad) *
+      Math.cos(b.latitud * rad) *
+      Math.sin(dLon / 2) ** 2;
+  return 12_742 * Math.asin(Math.sqrt(h));
 }
 
 /**

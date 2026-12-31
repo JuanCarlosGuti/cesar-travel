@@ -58,7 +58,7 @@ export class ChatService {
     const propiedad = await this.propiedades.buscarPorId(propiedadId);
     if (!propiedad.duenio) {
       throw new BadRequestException(
-        'Este alojamiento no tiene anfitrión asignado',
+        'Esta publicación no tiene anfitrión asignado',
       );
     }
     // El anfitrión sale de la propiedad, nunca de lo que mande el cliente.

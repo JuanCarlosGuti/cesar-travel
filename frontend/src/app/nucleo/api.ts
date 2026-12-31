@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Filtros } from './filtros';
+import { TipoOferta } from './ofertas';
 import {
   AdminPropiedad,
   AdminResena,
@@ -16,6 +17,7 @@ import {
   Municipio,
   Municipio as MunicipioModelo,
   Ocupante,
+  PerfilAnfitrion,
   PropiedadDetalle,
   PropiedadResumen,
   RangoOcupado,
@@ -65,11 +67,11 @@ export class ApiService {
    * Ubicaciones (municipios de Colombia + destinos turísticos), con dos filtros según
    * para qué se pidan:
    *  - `departamentoId`: al publicar, la lista del departamento elegido.
-   *  - `conPropiedades`: en el buscador, solo donde hay alojamientos — ofrecer los 1.122
+   *  - `conPropiedades`: en el buscador, solo donde hay algo publicado — ofrecer los 1.122
    *    municipios del país sería inútil porque en casi todos no habría nada.
    */
   municipios(
-    filtros: { departamentoId?: number; conPropiedades?: boolean } = {},
+    filtros: { departamentoId?: number; conPropiedades?: boolean; tipo?: TipoOferta } = {},
   ): Observable<Municipio[]> {
     let params = new HttpParams();
     if (filtros.departamentoId) {
@@ -78,24 +80,31 @@ export class ApiService {
     if (filtros.conPropiedades) {
       params = params.set('conPropiedades', 'true');
     }
+    if (filtros.tipo) {
+      params = params.set('tipo', filtros.tipo);
+    }
     return this.http.get<MunicipioModelo[]>('/api/municipios', { params });
   }
 
-  categorias(): Observable<Categoria[]> {
-    return this.http.get<Categoria[]>('/api/categorias');
+  categorias(tipo?: TipoOferta): Observable<Categoria[]> {
+    return this.http.get<Categoria[]>('/api/categorias', { params: tipo ? { tipo } : {} });
   }
 
-  caracteristicas(): Observable<Caracteristica[]> {
-    return this.http.get<Caracteristica[]>('/api/caracteristicas');
+  caracteristicas(tipo: TipoOferta): Observable<Caracteristica[]> {
+    return this.http.get<Caracteristica[]>('/api/caracteristicas', { params: { tipo } });
   }
 
   // Propiedades ------------------------------------------------------------
 
   /** Las fechas no van aquí: la disponibilidad se cruza aparte con `ocupadasEntre`. */
-  propiedades(filtros: Partial<Filtros> = {}): Observable<PropiedadResumen[]> {
+  propiedades(
+    filtros: Partial<Filtros> = {},
+    tipo?: TipoOferta,
+  ): Observable<PropiedadResumen[]> {
     const { categoriaId, municipioId, personas, precioMax, orden } = filtros;
     let params = new HttpParams();
     for (const [nombre, valor] of Object.entries({
+      tipo,
       categoriaId,
       municipioId,
       personas,
@@ -112,6 +121,15 @@ export class ApiService {
 
   propiedad(id: number): Observable<PropiedadDetalle> {
     return this.http.get<PropiedadDetalle>(`/api/propiedades/${id}`);
+  }
+
+  /** Lo de los otros tipos en la misma zona, para completar el viaje. */
+  cercaDe(id: number): Observable<PropiedadResumen[]> {
+    return this.http.get<PropiedadResumen[]>(`/api/propiedades/${id}/cerca`);
+  }
+
+  anfitrion(id: number): Observable<PerfilAnfitrion> {
+    return this.http.get<PerfilAnfitrion>(`/api/anfitriones/${id}`);
   }
 
   propiedadesDe(duenioId: number): Observable<PropiedadResumen[]> {
@@ -229,6 +247,17 @@ export class ApiService {
 
   mensajesSinLeer(): Observable<{ sinLeer: number }> {
     return this.http.get<{ sinLeer: number }>('/api/chats/sin-leer');
+  }
+
+  /** Lo que se cuenta de uno en su página pública. */
+  perfil(): Observable<{ presentacion: string | null; idiomas: string | null }> {
+    return this.http.get<{ presentacion: string | null; idiomas: string | null }>(
+      '/api/auth/perfil',
+    );
+  }
+
+  guardarPerfil(datos: { presentacion: string; idiomas: string }): Observable<unknown> {
+    return this.http.put('/api/auth/perfil', datos);
   }
 
   cambiarPassword(actual: string, nueva: string): Observable<void> {

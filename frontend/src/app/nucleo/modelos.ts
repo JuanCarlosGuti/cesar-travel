@@ -1,4 +1,20 @@
 // Tipos que devuelve la API (ver los dto de backend/src).
+import type { TipoOferta } from './ofertas';
+
+/** Datos propios de un vehículo o de una experiencia (backend/src/propiedades/ofertas.ts). */
+export interface DetallesOferta {
+  marca?: string;
+  anio?: number;
+  transmision?: 'MECANICA' | 'AUTOMATICA';
+  modalidad?: 'SIN_CONDUCTOR' | 'CON_CONDUCTOR';
+  empresaTransporte?: string;
+  duracionHoras?: number;
+  idiomas?: string;
+  incluye?: string;
+  /** Horas separadas por comas: "08:00, 15:00". */
+  horarios?: string;
+  tarjetaGuia?: string;
+}
 
 export interface Departamento {
   id: number;
@@ -20,6 +36,7 @@ export interface Municipio {
 
 export interface Categoria {
   id: number;
+  tipo: TipoOferta;
   titulo: string;
   descripcion: string | null;
   imagenUrl: string | null;
@@ -37,15 +54,22 @@ export interface Imagen {
   url: string;
 }
 
+/** Un alojamiento, un vehículo o una experiencia, según `tipo`. */
 export interface PropiedadResumen {
   id: number;
+  tipo: TipoOferta;
   titulo: string;
   direccion: string;
-  habitaciones: number;
-  banos: number;
-  /** En pesos; null en lo publicado antes de que se pidiera el precio. */
+  /** Solo en alojamientos, igual que los baños. */
+  habitaciones: number | null;
+  banos: number | null;
+  detalles: DetallesOferta | null;
+  /**
+   * En pesos: por noche, por día o por persona según el tipo. Null en lo publicado antes de
+   * que se pidiera el precio.
+   */
   precioPorNoche: number | null;
-  /** Personas que recibe; null en lo publicado antes de que se preguntara. */
+  /** Personas, puestos o cupos; null en lo publicado antes de que se preguntara. */
   capacidad: number | null;
   categoria: Categoria;
   municipio: Municipio;
@@ -60,7 +84,20 @@ export interface PropiedadDetalle extends PropiedadResumen {
   politicaCancelacion: string | null;
   imagenes: Imagen[];
   caracteristicas: Caracteristica[];
-  duenio: { id: number; nombre: string; apellido: string } | null;
+  rnt: string | null;
+  duenio: Anfitrion | null;
+}
+
+export interface Anfitrion {
+  id: number;
+  nombre: string;
+  apellido: string;
+  presentacion: string | null;
+  idiomas: string | null;
+}
+
+export interface PerfilAnfitrion extends Anfitrion {
+  ofertas: PropiedadResumen[];
 }
 
 export interface Sesion {
@@ -85,6 +122,7 @@ export interface Reserva {
   total: number | null;
   propiedad: {
     id: number;
+    tipo: TipoOferta;
     titulo: string;
     direccion: string;
     categoria: string;
@@ -97,6 +135,7 @@ export interface Ocupante {
   id: number;
   entrada: string;
   salida: string;
+  horaLlegada: string | null;
   personas: number | null;
   huesped: { id: number; nombre: string; apellido: string };
 }

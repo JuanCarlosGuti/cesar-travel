@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -85,4 +86,16 @@ export class CambiarPasswordDto {
   })
   @MaxLength(72, { message: 'La contraseña admite hasta 72 caracteres' })
   nueva: string;
+}
+
+export class PerfilDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(600, { message: 'La presentación admite hasta 600 caracteres' })
+  presentacion?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120, { message: 'Los idiomas admiten hasta 120 caracteres' })
+  idiomas?: string;
 }

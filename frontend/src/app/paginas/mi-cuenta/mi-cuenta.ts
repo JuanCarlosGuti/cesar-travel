@@ -34,6 +34,11 @@ export class MiCuentaComponent {
   private readonly router = inject(Router);
   protected readonly sesion = inject(SesionService);
 
+  protected readonly presentacion = signal('');
+  protected readonly idiomas = signal('');
+  protected readonly guardandoPerfil = signal(false);
+  protected readonly mensajePerfil = signal<{ ok: boolean; texto: string } | null>(null);
+
   protected readonly actual = signal('');
   protected readonly nueva = signal('');
   protected readonly confirmacion = signal('');
@@ -43,6 +48,33 @@ export class MiCuentaComponent {
   protected readonly password = signal('');
   protected readonly eliminando = signal(false);
   protected readonly error = signal<string | null>(null);
+
+  constructor() {
+    this.api.perfil().subscribe({
+      next: ({ presentacion, idiomas }) => {
+        this.presentacion.set(presentacion ?? '');
+        this.idiomas.set(idiomas ?? '');
+      },
+      error: () => undefined,
+    });
+  }
+
+  protected guardarPerfil(): void {
+    this.guardandoPerfil.set(true);
+    this.mensajePerfil.set(null);
+    this.api
+      .guardarPerfil({ presentacion: this.presentacion(), idiomas: this.idiomas() })
+      .subscribe({
+        next: () => {
+          this.guardandoPerfil.set(false);
+          this.mensajePerfil.set({ ok: true, texto: 'Listo: tu presentación quedó guardada.' });
+        },
+        error: (respuesta: HttpErrorResponse) => {
+          this.guardandoPerfil.set(false);
+          this.mensajePerfil.set({ ok: false, texto: mensajeDeError(respuesta) });
+        },
+      });
+  }
 
   protected cambiarPassword(): void {
     if (this.nueva().length < 8) {
@@ -76,7 +108,7 @@ export class MiCuentaComponent {
       return;
     }
     const confirmado = confirm(
-      '¿Eliminar tu cuenta para siempre? Se borran tus reservas, reseñas, mensajes y los alojamientos que hayas publicado. No se puede deshacer.',
+      '¿Eliminar tu cuenta para siempre? Se borran tus reservas, reseñas, mensajes y todo lo que hayas publicado. No se puede deshacer.',
     );
     if (!confirmado) {
       return;

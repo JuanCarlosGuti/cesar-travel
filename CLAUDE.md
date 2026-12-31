@@ -1,6 +1,6 @@
 # Del Valle al Mar — contexto para sesiones de IA
 
-Plataforma de alojamientos del Cesar y La Guajira. Monolito **NestJS + Angular** en un
+Alojamientos, vehículos y experiencias del Cesar y La Guajira. Monolito **NestJS + Angular** en un
 monorepo con npm workspaces. Usuario: desarrollador con experiencia en TypeScript/Angular.
 
 **Marca visible: "Del Valle al Mar"** (así, con mayúsculas en Del, Valle y Mar), dominio
@@ -66,6 +66,21 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   a las 24 h con todo lo suyo. Nunca una cuenta compartida: unos leerían lo que escriben
   otros. Lo que publica no sale en catálogo, ficha ajena, buscador ni sitemap: una consulta
   pública nueva de alojamientos tiene que excluirlo también.
+- **Tres ofertas, una tabla** (`propiedades/ofertas.ts` en el backend, `nucleo/ofertas.ts` en el
+  frontend): `Propiedad.tipo` es `ALOJAMIENTO`, `VEHICULO` o `EXPERIENCIA` y no cambia después de
+  publicar. Comparten fotos, reservas, reseñas y chat; lo propio va en `detalles` (JSON) y lo
+  valida `detallesDe()`. Categorías y servicios también tienen `tipo` y no se mezclan.
+  `precioPorNoche` es por noche, por día o **por persona**, según el tipo.
+- **Reservar una experiencia** es distinto: un solo día (la salida es el día siguiente) que
+  comparten varios grupos hasta llenar `capacidad`. `disponibilidad` devuelve solo los días
+  llenos y `ocupadas` la excluye solo si no le queda ni un día con cupo en el rango.
+- **Vehículo con conductor** exige `empresaTransporte`: llevar pasajeros cobrando es servicio
+  público (Decreto 1079 de 2015) y no lo puede prestar un particular. RNT y tarjeta de guía se
+  muestran como los escribe el anfitrión; el sitio no los verifica.
+- **Página del anfitrión** (`/anfitriones/:id`): solo existe para quien tiene algo publicado, no
+  es de prueba ni está bloqueado, y nunca muestra el correo.
+- `sembrarOfertas()` puso los vehículos y experiencias de demo una sola vez (31/12/2026): la
+  señal es que ya haya categorías de esos tipos.
 - Frontend Angular 20 **standalone + signals**, rutas con `loadComponent` (lazy), `@if`/`@for`
   (nunca `*ngIf`/`*ngFor`), `input()`/`output()` como funciones, OnPush.
 - El backend sirve el build de Angular (un proceso, un puerto): `useStaticAssets` los
@@ -80,7 +95,7 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (CDN, analítica, otro iframe) **hay que sumarlo a la CSP** o el navegador lo bloquea solo
   en producción. Swagger (`/api/docs`) existe solo fuera de producción. Login y registro
   tienen límite de intentos por IP (`@nestjs/throttler`).
-- El sitio es una **demo de portafolio**: los alojamientos del seed son ficticios y un aviso
+- El sitio es una **demo de portafolio**: lo que publica el seed es ficticio y un aviso
   fijo bajo el header lo dice (`app.html`). No quitarlo mientras el catálogo no sea real.
   La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp) y al
   final del menú del celular, no en el aviso: el usuario no quiere nada invasivo.

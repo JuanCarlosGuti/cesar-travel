@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomBytes } from 'node:crypto';
-import { EntityManager, In, IsNull, Repository } from 'typeorm';
+import { EntityManager, In, IsNull, Not, Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { Caracteristica } from '../catalogo/entidades/caracteristica.entity';
@@ -21,6 +21,13 @@ import {
   PROPIEDADES,
   serviciosDe,
 } from './datos-demo';
+import {
+  CARACTERISTICAS_OFERTAS,
+  CATEGORIAS_OFERTAS,
+  OFERTAS_DEMO,
+  PRESENTACIONES,
+} from './ofertas-demo';
+import { pexels } from './datos-demo';
 import divipola from './datos/divipola.json';
 
 interface MunicipioDivipola {
@@ -60,7 +67,8 @@ const CORRECCIONES_UBICACIONES: [anterior: string, correcto: string][] = [
  *     propiedades.
  *  3. Reparto: en bases sembradas cuando todo el catálogo era del ADMIN inicial, pasa
  *     cada alojamiento al anfitrión de su zona.
- *  4. Precios y capacidad: a los alojamientos de demostración sembrados antes de que
+ *  4. Vehículos y experiencias de demostración, una sola vez.
+ *  5. Precios y capacidad: a los alojamientos de demostración sembrados antes de que
  *     existieran esos datos les pone los de ejemplo.
  *
  * Que sean independientes importa: si mañana se agrega un destino nuevo, se puede
@@ -89,6 +97,7 @@ export class SeedService implements OnApplicationBootstrap {
     await this.corregirUbicaciones();
     await this.sembrarCatalogo();
     await this.repartirCatalogoDemo();
+    await this.sembrarOfertas();
     await this.ponerPreciosDemo();
     await this.ponerCapacidadDemo();
   }
@@ -311,6 +320,93 @@ export class SeedService implements OnApplicationBootstrap {
       `Catálogo de demostración repartido: ${repartidos} alojamientos pasaron del ADMIN ` +
         `inicial a sus anfitriones. Asígnales contraseña desde /admin → Usuarios.`,
     );
+  }
+
+  /**
+   * Vehículos y experiencias de demostración: llegaron el 31/12/2026, con el catálogo de
+   * alojamientos ya sembrado en producción. La señal de que ya se hizo son sus categorías:
+   * si después un ADMIN borra una oferta, el siguiente arranque no la revive.
+   */
+  async sembrarOfertas(): Promise<void> {
+    if (await this.categorias.existsBy({ tipo: Not('ALOJAMIENTO') })) {
+      return;
+    }
+    const total = await this.categorias.manager.transaction(async (m) => {
+      const categorias = await m.save(
+        CATEGORIAS_OFERTAS.map((c) =>
+          m.create(Categoria, { ...c, descripcion: c.titulo }),
+        ),
+      );
+      const caracteristicas = await m.save(
+        CARACTERISTICAS_OFERTAS.map((c) => m.create(Caracteristica, c)),
+      );
+
+      // Solo cuentas que de verdad son de demostración: las que ya tienen un alojamiento del
+      // catálogo. Los correos son públicos y alguien pudo registrarse con uno.
+      const anfitriones = new Map<string, Usuario>();
+      for (const { email } of ANFITRIONES_DEMO) {
+        const muestra = await m.findOne(Propiedad, {
+          where: {
+            titulo: In(PROPIEDADES.map((p) => p.titulo)),
+            duenio: { email },
+          },
+        });
+        if (muestra?.duenio) {
+          anfitriones.set(email, muestra.duenio);
+          await m.update(
+            Usuario,
+            { id: muestra.duenio.id, presentacion: IsNull() },
+            PRESENTACIONES[email],
+          );
+        }
+      }
+
+      let sembradas = 0;
+      for (const oferta of OFERTAS_DEMO) {
+        const duenio = anfitriones.get(oferta.anfitrion);
+        const municipio = await m.findOneBy(Municipio, {
+          nombre: oferta.municipio,
+          departamento: { nombre: oferta.departamento },
+        });
+        const categoria = categorias.find(
+          (c) => c.tipo === oferta.tipo && c.titulo === oferta.categoria,
+        );
+        if (!duenio || !municipio || !categoria) {
+          this.logger.warn(`No se sembró "${oferta.titulo}".`);
+          continue;
+        }
+        await m.save(
+          m.create(Propiedad, {
+            tipo: oferta.tipo,
+            titulo: oferta.titulo,
+            descripcion: oferta.descripcion,
+            direccion: oferta.direccion,
+            precioPorNoche: oferta.precio,
+            capacidad: oferta.capacidad,
+            detalles: oferta.detalles,
+            politicaCancelacion:
+              'Cancelación gratuita hasta 2 días antes de la fecha.',
+            duenio,
+            categoria,
+            municipio,
+            caracteristicas: caracteristicas.filter(
+              (c) =>
+                c.tipo === oferta.tipo &&
+                oferta.caracteristicas.includes(c.nombre),
+            ),
+            imagenes: oferta.fotos.map((id) =>
+              Object.assign(new Imagen(), {
+                titulo: oferta.titulo,
+                urlExterna: pexels(id),
+              }),
+            ),
+          }),
+        );
+        sembradas++;
+      }
+      return sembradas;
+    });
+    this.logger.log(`Vehículos y experiencias de demostración: ${total}.`);
   }
 
   /** Las bases sembradas antes de que existiera el precio (producción) lo tienen en null. */

@@ -3,6 +3,7 @@ import { Params, RouterLink } from '@angular/router';
 import { EstrellasComponent } from '../estrellas/estrellas';
 import { PropiedadResumen } from '../../nucleo/modelos';
 import { FotoPipe } from '../../nucleo/foto';
+import { OFERTAS, datosDe } from '../../nucleo/ofertas';
 import { PesosPipe } from '../../nucleo/precio';
 import { ubicacionCompleta } from '../../nucleo/ubicacion';
 
@@ -24,6 +25,9 @@ export class TarjetaPropiedadComponent {
   protected readonly imagen = computed(
     () => this.propiedad().imagenPortada ?? this.propiedad().categoria.imagenUrl,
   );
+
+  protected readonly por = computed(() => OFERTAS[this.propiedad().tipo].por);
+  protected readonly datos = computed(() => datosDe(this.propiedad()).join(' · '));
 
   protected readonly ubicacion = computed(() => ubicacionCompleta(this.propiedad()));
 }

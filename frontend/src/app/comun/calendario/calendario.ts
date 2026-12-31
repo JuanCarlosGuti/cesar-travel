@@ -24,6 +24,7 @@ import {
   sumarDias,
 } from '../../nucleo/fechas';
 import { RangoOcupado } from '../../nucleo/modelos';
+import { OFERTAS, TipoOferta, cuantos } from '../../nucleo/ofertas';
 import {
   MAX_ANTICIPACION_DIAS,
   MAX_NOCHES,
@@ -50,10 +51,29 @@ interface Dia {
   etiqueta: string;
 }
 
+/** Cómo se nombra lo elegido, según lo que se reserve. */
+const TEXTOS: Record<TipoOferta, { entrada: string; salida: string; dentro: string; tuyo: string }> =
+  {
+    ALOJAMIENTO: {
+      entrada: 'entrada',
+      salida: 'salida',
+      dentro: 'en tu estadía',
+      tuyo: 'Tu estadía',
+    },
+    VEHICULO: {
+      entrada: 'recogida',
+      salida: 'entrega',
+      dentro: 'en tu alquiler',
+      tuyo: 'Tu alquiler',
+    },
+    EXPERIENCIA: { entrada: 'fecha', salida: '', dentro: '', tuyo: 'Tu día' },
+  };
+
 let siguienteId = 0;
 
 /**
- * Disponibilidad por mes y elección de entrada y salida.
+ * Disponibilidad por mes y elección de entrada y salida, o de un solo día en las
+ * experiencias (la salida es entonces el día siguiente, como lo guarda el backend).
  *
  * Es una grilla con un solo día en el orden de Tab: las flechas mueven por día y semana,
  * Inicio/Fin a las puntas de la semana y Re Pág/Av Pág por mes. Los días que no se pueden
@@ -70,6 +90,7 @@ export class CalendarioComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  readonly tipo = input<TipoOferta>('ALOJAMIENTO');
   readonly ocupados = input<RangoOcupado[]>([]);
   readonly entrada = input('');
   readonly salida = input('');
@@ -78,6 +99,8 @@ export class CalendarioComponent {
   readonly cambio = output<Estadia>();
 
   protected readonly id = `calendario-${++siguienteId}`;
+  protected readonly textos = computed(() => TEXTOS[this.tipo()]);
+  protected readonly unDia = computed(() => this.tipo() === 'EXPERIENCIA');
   protected readonly diasSemana = DIAS_SEMANA;
   protected readonly hoy = hoyEnColombia();
   /** Último día que puede llegar a servir: la salida más larga de la última entrada. */
@@ -124,14 +147,19 @@ export class CalendarioComponent {
     if (!this.seleccionable()) {
       return '';
     }
+    if (this.unDia()) {
+      return entrada ? `Vas el ${fechaLarga(entrada)}.` : 'Elige el día.';
+    }
+    const textos = this.textos();
     if (!entrada) {
-      return 'Elige el día de entrada.';
+      return `Elige el día de ${textos.entrada}.`;
     }
     if (!salida || salida <= entrada) {
-      return `Entrada: ${fechaCorta(entrada)}. Ahora elige el día de salida.`;
+      const nombre = OFERTAS[this.tipo()].entrada;
+      return `${nombre}: ${fechaCorta(entrada)}. Ahora elige el día de ${textos.salida}.`;
     }
-    const noches = diasEntre(entrada, salida);
-    return `Del ${fechaLarga(entrada)} al ${fechaLarga(salida)}: ${noches} ${noches === 1 ? 'noche' : 'noches'}.`;
+    const cantidad = cuantos(diasEntre(entrada, salida), OFERTAS[this.tipo()].unidad);
+    return `Del ${fechaLarga(entrada)} al ${fechaLarga(salida)}: ${cantidad}.`;
   });
   protected readonly aviso = this.rechazo.asReadonly();
 
@@ -169,7 +197,13 @@ export class CalendarioComponent {
       return;
     }
     const entrada = this.entrada();
-    if (!this.eligiendoSalida() || dia < entrada) {
+    if (this.unDia()) {
+      this.cambio.emit(
+        dia === entrada
+          ? { entrada: '', salida: '' }
+          : { entrada: dia, salida: sumarDias(dia, 1) },
+      );
+    } else if (!this.eligiendoSalida() || dia < entrada) {
       this.cambio.emit({ entrada: dia, salida: '' });
     } else {
       // Pulsar otra vez la entrada la quita.
@@ -246,7 +280,7 @@ export class CalendarioComponent {
   }
 
   private eligiendoSalida(): boolean {
-    return !!this.entrada() && !this.salida();
+    return !this.unDia() && !!this.entrada() && !this.salida();
   }
 
   private problemaDe(dia: string): string | null {
@@ -254,25 +288,27 @@ export class CalendarioComponent {
     if (!this.eligiendoSalida() || dia < entrada) {
       return problemaDeEntrada(dia, this.hoy, this.ocupados());
     }
-    return dia === entrada ? null : problemaDeSalida(dia, entrada, this.ocupados());
+    return dia === entrada ? null : problemaDeSalida(dia, entrada, this.ocupados(), this.tipo());
   }
 
   private pintar(iso: string): Dia {
     const entrada = this.entrada();
-    const salida = this.salida();
+    // En una experiencia la salida (el día siguiente) es un detalle interno: no se pinta.
+    const salida = this.unDia() ? '' : this.salida();
+    const textos = this.textos();
     const ocupado = nocheOcupada(iso, this.ocupados());
     const estado = iso < this.hoy ? 'pasado' : ocupado ? 'ocupado' : 'libre';
     const elegible = this.seleccionable() && !this.problemaDe(iso);
 
     let detalle: string = estado;
     if (iso === entrada) {
-      detalle = 'tu entrada';
+      detalle = `tu ${textos.entrada}`;
     } else if (iso === salida) {
-      detalle = 'tu salida';
+      detalle = `tu ${textos.salida}`;
     } else if (salida && iso > entrada && iso < salida) {
-      detalle = 'en tu estadía';
+      detalle = textos.dentro;
     } else if (estado === 'ocupado' && elegible) {
-      detalle = 'ocupado esa noche, puedes salir ese día';
+      detalle = `ocupado, pero sirve como día de ${textos.salida}`;
     } else if (estado === 'libre' && !elegible && this.seleccionable()) {
       detalle = 'no disponible';
     }

@@ -45,6 +45,27 @@ const RUTAS_SPA = [
   /^\/mi-cuenta$/,
   /^\/legales\/(politica-de-datos|terminos)$/,
 ];
+const RUTA_ANFITRION = /^\/anfitriones\/(\d+)$/;
+
+/** Los tres catálogos: cada uno con su título y descripción para buscadores. */
+const CATALOGOS: Record<string, { titulo: string; descripcion: string }> = {
+  '/alojamientos': {
+    titulo: `Alojamientos en el Cesar y La Guajira · ${MARCA}`,
+    descripcion:
+      'Fincas, cabañas, casas y apartamentos en Valledupar, Palomino, el Cabo de la Vela y la Sierra Nevada.',
+  },
+  '/vehiculos': {
+    titulo: `Vehículos para recorrer el Cesar y La Guajira · ${MARCA}`,
+    descripcion:
+      'Camionetas 4x4, carros, vans para grupos, motos y bicicletas, con o sin conductor.',
+  },
+  '/experiencias': {
+    titulo: `Experiencias con gente de la región · ${MARCA}`,
+    descripcion:
+      'Parranda vallenata, flamencos en Camarones, kitesurf en el Cabo, café de la Sierra y tejido wayuu, con quien lo vive.',
+  },
+};
+
 const RUTA_DETALLE = /^\/propiedades\/(\d+)$/;
 
 interface Metadatos {
@@ -124,7 +145,7 @@ export class SpaController {
     });
     const urls = [
       '/',
-      '/buscar',
+      ...Object.keys(CATALOGOS),
       '/legales/politica-de-datos',
       '/legales/terminos',
       ...propiedades.map((p) => `/propiedades/${p.id}`),
@@ -175,6 +196,38 @@ export class SpaController {
         datosEstructurados: sitioEnSchema(origenDe(req)),
         precarga: PRECARGA_PORTADA,
       });
+      return;
+    }
+    if (CATALOGOS[req.path]) {
+      this.enviar(req, res, 200, CATALOGOS[req.path]);
+      return;
+    }
+    const anfitrion = RUTA_ANFITRION.exec(req.path);
+    if (anfitrion) {
+      const oferta = await this.propiedades.findOne({
+        where: {
+          duenio: {
+            id: Number(anfitrion[1]),
+            pruebaVence: IsNull(),
+            bloqueado: false,
+          },
+        },
+      });
+      const duenio = oferta?.duenio;
+      this.enviar(
+        req,
+        res,
+        duenio ? 200 : 404,
+        duenio
+          ? {
+              titulo: `${duenio.nombreCompleto} · ${MARCA}`,
+              descripcion: resumir(
+                duenio.presentacion ??
+                  `Lo que ofrece ${duenio.nombre} en ${MARCA}.`,
+              ),
+            }
+          : NO_ENCONTRADA,
+      );
       return;
     }
     if (RUTAS_SPA.some((ruta) => ruta.test(req.path))) {
@@ -242,6 +295,17 @@ function alojamientoEnSchema(
 ): Record<string, unknown> {
   const p = aDetalle(propiedad);
   const municipio = propiedad.municipio;
+  if (p.tipo !== 'ALOJAMIENTO') {
+    const esVehiculo = p.tipo === 'VEHICULO';
+    return {
+      '@context': 'https://schema.org',
+      '@type': esVehiculo ? 'Vehicle' : 'TouristTrip',
+      name: p.titulo,
+      description: `${esVehiculo ? 'Vehículo' : 'Experiencia'} de demostración (no es real). ${resumir(p.descripcion, 300)}`,
+      url: `${origen}/propiedades/${p.id}`,
+      image: p.imagenes.map((imagen) => absoluta(imagen.url, origen)),
+    };
+  }
   return {
     '@context': 'https://schema.org',
     '@type': TIPO_POR_CATEGORIA[p.categoria?.titulo ?? ''] ?? 'Accommodation',

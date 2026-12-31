@@ -1,7 +1,7 @@
 <section class="mis-reservas">
   <header class="encabezado">
     <h1>Mis reservas</h1>
-    <p>Tus estadías en el Cesar y La Guajira.</p>
+    <p>Dónde te quedas, en qué te mueves y qué vas a hacer.</p>
   </header>
 
   @if (error(); as mensaje) {
@@ -17,8 +17,8 @@
   } @else if (vacio()) {
     <div class="vacio">
       <h2>Todavía no tienes reservas</h2>
-      <p>Cuando reserves un alojamiento vas a verlo acá, con sus fechas de entrada y salida.</p>
-      <a class="boton-ppal" routerLink="/">Buscar alojamientos</a>
+      <p>Cuando reserves un alojamiento, un vehículo o una experiencia, aparece aquí con su fecha.</p>
+      <a class="boton-ppal" routerLink="/">Empezar a buscar</a>
     </div>
   } @else {
     <ul class="lista">
@@ -41,16 +41,18 @@
 
             <dl class="fechas">
               <div>
-                <dt>Entrada</dt>
+                <dt>{{ ofertas[reserva.propiedad.tipo].entrada }}</dt>
                 <dd>{{ fecha(reserva.entrada) }}</dd>
                 @if (reserva.horaLlegada) {
-                  <dd class="hora">Llegada a las {{ reserva.horaLlegada }}</dd>
+                  <dd class="hora">Hora: {{ reserva.horaLlegada }}</dd>
                 }
               </div>
-              <div>
-                <dt>Salida</dt>
-                <dd>{{ fecha(reserva.salida) }}</dd>
-              </div>
+              @if (reserva.propiedad.tipo !== 'EXPERIENCIA') {
+                <div>
+                  <dt>{{ ofertas[reserva.propiedad.tipo].salida }}</dt>
+                  <dd>{{ fecha(reserva.salida) }}</dd>
+                </div>
+              }
               @if (reserva.personas; as n) {
                 <div>
                   <dt>Personas</dt>
@@ -61,16 +63,18 @@
                 <div>
                   <dt>Total de ejemplo</dt>
                   <dd>{{ total | pesos }}</dd>
-                  <dd class="hora">
-                    {{ reserva.noches }} {{ reserva.noches === 1 ? 'noche' : 'noches' }}
-                  </dd>
+                  @if (reserva.propiedad.tipo !== 'EXPERIENCIA') {
+                    <dd class="hora">
+                      {{ cuantos(reserva.noches, ofertas[reserva.propiedad.tipo].unidad) }}
+                    </dd>
+                  }
                 </div>
               }
             </dl>
 
             @if (gracias() === reserva.propiedad.id) {
               <p class="gracias" role="status">
-                ¡Gracias por tu reseña! Ya está publicada en la propiedad.
+                ¡Gracias por tu reseña! Ya está publicada.
               </p>
             }
 
@@ -106,7 +110,7 @@
                 [formGroup]="formularioResena"
                 (ngSubmit)="enviarResena(reserva)"
               >
-                <h3>¿Cómo estuvo tu estadía?</h3>
+                <h3>¿Cómo te fue?</h3>
 
                 <app-estrellas
                   [valor]="formularioResena.controls.puntaje.value"
@@ -127,7 +131,7 @@
                     formControlName="comentario"
                     rows="4"
                     maxlength="1000"
-                    placeholder="Cuenta qué te gustó del lugar, la atención, la ubicación…"
+                    placeholder="Cuenta qué te gustó y qué le dirías a quien viene después"
                   ></textarea>
                   <small class="contador">{{ restantes() }} caracteres restantes</small>
                 </label>

@@ -35,7 +35,7 @@ export const DESTINOS_TURISTICOS = [
  * Fotos de Pexels (licencia libre: uso comercial permitido y sin atribución
  * obligatoria). Reemplazaron a las de anuncios de Airbnb, que tenían derechos de autor.
  */
-function pexels(id: number): string {
+export function pexels(id: number): string {
   return `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1200`;
 }
 

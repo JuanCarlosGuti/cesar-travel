@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -12,6 +14,7 @@ import { Subscription, filter } from 'rxjs';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
 import { WHATSAPP_CREAR_CODE } from '../../nucleo/contacto';
+import { OFERTAS, TIPOS_OFERTA } from '../../nucleo/ofertas';
 import { SesionService } from '../../nucleo/sesion';
 import { CanaguateMarkComponent } from '../canaguate-mark/canaguate-mark';
 
@@ -32,7 +35,12 @@ export class HeaderComponent implements OnInit, OnDestroy {
   protected readonly analitica = inject(AnaliticaService);
   protected readonly whatsapp = WHATSAPP_CREAR_CODE;
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly ofertas = TIPOS_OFERTA.map((tipo) => OFERTAS[tipo]);
+
   readonly menuAbierto = signal(false);
+  /** Solo en escritorio: en el menú desplegable del celular la cuenta va siempre abierta. */
+  protected readonly cuentaAbierta = signal(false);
   readonly sinLeer = signal(0);
 
   /** Iniciales para el avatar; si falta el apellido alcanza con la del nombre. */
@@ -57,6 +65,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
       .pipe(filter((evento) => evento instanceof NavigationEnd))
       .subscribe(() => {
         this.menuAbierto.set(false);
+        this.cuentaAbierta.set(false);
         this.refrescarSinLeer();
       });
   }
@@ -64,6 +73,22 @@ export class HeaderComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearInterval(this.temporizador);
     this.navegacion?.unsubscribe();
+  }
+
+  @HostListener('document:keydown.escape')
+  protected cerrarConEscape(): void {
+    if (this.cuentaAbierta()) {
+      this.cuentaAbierta.set(false);
+      this.host.nativeElement.querySelector<HTMLElement>('.usuario__avatar')?.focus();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected cerrarAlSalir({ target }: Event): void {
+    const usuario = this.host.nativeElement.querySelector('.usuario');
+    if (!usuario?.contains(target as Node)) {
+      this.cuentaAbierta.set(false);
+    }
   }
 
   alternarMenu(): void {

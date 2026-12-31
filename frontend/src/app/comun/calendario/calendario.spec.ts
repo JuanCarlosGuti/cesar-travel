@@ -92,6 +92,18 @@ describe('CalendarioComponent', () => {
     expect(dia).toBe(hoy);
   });
 
+  it('en una experiencia un solo clic elige el día, y otro clic lo quita', () => {
+    fixture.componentRef.setInput('tipo', 'EXPERIENCIA');
+    fixture.detectChanges();
+
+    pulsar(hoy);
+    expect(elegido!).toEqual({ entrada: hoy, salida: sumarDias(hoy, 1) });
+    expect(boton(hoy)!.classList).toContain('punta');
+    expect(boton(sumarDias(hoy, 1))?.classList ?? []).not.toContain('punta');
+    pulsar(hoy);
+    expect(elegido!).toEqual({ entrada: '', salida: '' });
+  });
+
   it('elige entrada y salida, y no acepta un día ocupado', () => {
     fixture.componentRef.setInput('ocupados', [
       { entrada: sumarDias(hoy, 1), salida: sumarDias(hoy, 2) },

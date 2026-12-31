@@ -21,6 +21,7 @@ import { JwtGuard, JwtOpcionalGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { aDetalle, aResumen, PropiedadDto } from './dto/propiedad.dto';
+import { esTipoOferta } from './ofertas';
 import {
   PropiedadesService,
   TAMANIO_MAXIMO_BYTES,
@@ -51,8 +52,10 @@ export class PropiedadesController {
     @Query('precioMax') precioMax?: string,
     @Query('servicios') servicios?: string,
     @Query('orden') orden?: string,
+    @Query('tipo') tipo?: string,
   ) {
     const encontradas = await this.propiedades.buscar({
+      tipo: esTipoOferta(tipo) ? tipo : undefined,
       categoriaId: enteroPositivo(categoriaId),
       municipioId: enteroPositivo(municipioId),
       personas: enteroPositivo(personas),
@@ -74,6 +77,16 @@ export class PropiedadesController {
     @UsuarioActual() usuario?: UsuarioAutenticado,
   ) {
     return aDetalle(await this.propiedades.buscarVisible(id, usuario));
+  }
+
+  /** Vehículos, experiencias o alojamientos de la zona, para completar el viaje. */
+  @Get('propiedades/:id/cerca')
+  @UseGuards(JwtOpcionalGuard)
+  async cerca(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario?: UsuarioAutenticado,
+  ) {
+    return (await this.propiedades.cercaDe(id, usuario)).map(aResumen);
   }
 
   /** Las propiedades publicadas por un usuario: solo el propio dueño (o un admin). */

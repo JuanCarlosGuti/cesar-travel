@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 @Component({
   selector: 'app-esqueleto-tarjetas',
   template: `
-    <p class="solo-lector" role="status">Cargando alojamientos…</p>
+    <p class="solo-lector" role="status">Cargando…</p>
     @for (i of [1, 2, 3, 4]; track i) {
       <div class="tarjeta" aria-hidden="true">
         <div class="foto"></div>
