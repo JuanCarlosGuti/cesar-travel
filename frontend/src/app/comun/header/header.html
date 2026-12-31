@@ -19,37 +19,60 @@
     </button>
 
     <nav id="menu-principal" class="menu" [class.menu--abierto]="menuAbierto()">
-      @if (sesion.autenticado()) {
-        <div class="menu__enlaces">
-          <a routerLink="/publicar" routerLinkActive="activo" class="enlace">Publicar alojamiento</a>
-          <a routerLink="/mis-propiedades" routerLinkActive="activo" class="enlace">
-            Mis alojamientos
+      <div class="menu__enlaces">
+        @for (oferta of ofertas; track oferta.ruta) {
+          <a [routerLink]="oferta.ruta" routerLinkActive="activo" class="enlace">
+            {{ oferta.titulo }}
           </a>
-          <a routerLink="/mis-reservas" routerLinkActive="activo" class="enlace">Mis Reservas</a>
-          @if (sesion.usuario()?.rol === 'ADMIN') {
-            <a routerLink="/admin" routerLinkActive="activo" class="enlace">Administración</a>
-          }
-          <a routerLink="/mensajes" routerLinkActive="activo" class="enlace enlace--badge">
-            Mensajes
-            @if (sinLeer() > 0) {
-              <span class="badge" [attr.aria-label]="sinLeer() + ' mensajes sin leer'">
-                {{ sinLeer() > 99 ? '99+' : sinLeer() }}
-              </span>
-            }
-          </a>
-        </div>
+        }
+        <a routerLink="/publicar" routerLinkActive="activo" class="enlace enlace--publicar">
+          Ofrece lo tuyo
+        </a>
+      </div>
 
+      @if (sesion.autenticado()) {
         <div class="usuario">
-          <a
-            routerLink="/mi-cuenta"
+          <button
+            type="button"
             class="usuario__avatar"
-            [attr.title]="'Mi cuenta: ' + sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
-            [attr.aria-label]="'Mi cuenta: ' + sesion.usuario()?.nombre + ' ' + sesion.usuario()?.apellido"
-          >{{ iniciales() }}</a>
-          <span class="usuario__saludo">
-            Hola, {{ sesion.usuario()?.nombre }} {{ sesion.usuario()?.apellido }}
-          </span>
-          <button type="button" class="salir" (click)="cerrarSesion()">Cerrar sesión</button>
+            aria-controls="menu-cuenta"
+            [attr.aria-expanded]="cuentaAbierta()"
+            [attr.aria-label]="
+              'Tu menú, ' +
+              sesion.usuario()?.nombre +
+              (sinLeer() > 0 ? ' (' + sinLeer() + ' mensajes sin leer)' : '')
+            "
+            (click)="cuentaAbierta.set(!cuentaAbierta())"
+          >
+            {{ iniciales() }}
+            @if (sinLeer() > 0) {
+              <span class="punto"></span>
+            }
+          </button>
+
+          <div class="cuenta" id="menu-cuenta" [class.cuenta--abierta]="cuentaAbierta()">
+            <span class="usuario__saludo">
+              Hola, {{ sesion.usuario()?.nombre }} {{ sesion.usuario()?.apellido }}
+            </span>
+            <a routerLink="/mis-reservas" routerLinkActive="activo" class="enlace">Mis reservas</a>
+            <a routerLink="/mensajes" routerLinkActive="activo" class="enlace enlace--badge">
+              Mensajes
+              @if (sinLeer() > 0) {
+                <span class="badge">
+                  {{ sinLeer() > 99 ? '99+' : sinLeer() }}
+                  <span class="solo-lector">sin leer</span>
+                </span>
+              }
+            </a>
+            <a routerLink="/mis-propiedades" routerLinkActive="activo" class="enlace">
+              Mis publicaciones
+            </a>
+            <a routerLink="/mi-cuenta" routerLinkActive="activo" class="enlace">Mi cuenta</a>
+            @if (sesion.usuario()?.rol === 'ADMIN') {
+              <a routerLink="/admin" routerLinkActive="activo" class="enlace">Administración</a>
+            }
+            <button type="button" class="salir" (click)="cerrarSesion()">Cerrar sesión</button>
+          </div>
         </div>
       } @else {
         <div class="menu__acciones">

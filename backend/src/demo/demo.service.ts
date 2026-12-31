@@ -144,6 +144,7 @@ export class DemoService implements OnApplicationBootstrap {
         habitaciones: muestra.habitaciones,
         banos: muestra.banos,
         precioPorNoche: muestra.precioPorNoche,
+        capacidad: muestra.capacidad,
         normas: muestra.normas,
         saludYSeguridad: muestra.saludYSeguridad,
         politicaCancelacion: muestra.politicaCancelacion,
@@ -169,6 +170,7 @@ export class DemoService implements OnApplicationBootstrap {
         entrada: sumarDias(hoy, 7),
         salida: sumarDias(hoy, 10),
         horaLlegada: '15:00 - 16:00',
+        personas: 2,
         precioPorNoche: propiedad.precioPorNoche,
       }),
     );

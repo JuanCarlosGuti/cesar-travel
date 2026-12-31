@@ -11,6 +11,7 @@ import {
   AdminResumen,
   AdminUsuario,
 } from '../../nucleo/modelos';
+import { OFERTAS } from '../../nucleo/ofertas';
 import { SesionService } from '../../nucleo/sesion';
 
 type Pestana = 'propiedades' | 'reservas' | 'usuarios' | 'resenas';
@@ -50,6 +51,7 @@ export class AdminComponent {
   private readonly api = inject(ApiService);
   protected readonly sesion = inject(SesionService);
 
+  protected readonly ofertas = OFERTAS;
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly pestana = signal<Pestana>('propiedades');
@@ -71,7 +73,7 @@ export class AdminComponent {
   protected readonly miId = computed(() => this.sesion.usuario()?.id ?? null);
 
   protected readonly pestanas = computed(() => [
-    { id: 'propiedades' as const, nombre: 'Alojamientos', total: this.propiedades().length },
+    { id: 'propiedades' as const, nombre: 'Publicaciones', total: this.propiedades().length },
     { id: 'reservas' as const, nombre: 'Reservas', total: this.reservas().length },
     { id: 'usuarios' as const, nombre: 'Usuarios', total: this.usuarios().length },
     { id: 'resenas' as const, nombre: 'Reseñas', total: this.resenas().length },

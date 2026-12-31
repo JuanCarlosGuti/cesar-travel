@@ -4,11 +4,14 @@ import {
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { diasEntre } from '../../comun/fechas';
 import { imagenesOrdenadas } from '../../propiedades/dto/propiedad.dto';
+import { totalDe } from '../../propiedades/ofertas';
 import { Reserva } from '../entidades/reserva.entity';
 
 // Solo la fecha, sin hora: las reglas comparan yyyy-MM-dd como texto, y un
@@ -42,6 +45,13 @@ export class ReservaDto {
   @IsString()
   @MaxLength(40)
   horaLlegada?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'El número de personas debe ser un entero' })
+  @Min(1, { message: 'La reserva es para al menos 1 persona' })
+  @Max(50, { message: 'La reserva es para máximo 50 personas' })
+  personas?: number;
 }
 
 /** Vista de una reserva para el huésped ("mis reservas"). */
@@ -52,10 +62,17 @@ export function aReservaResponse(reserva: Reserva) {
     entrada: reserva.entrada,
     salida: reserva.salida,
     horaLlegada: reserva.horaLlegada,
+    personas: reserva.personas ?? null,
     noches,
-    total: reserva.precioPorNoche ? reserva.precioPorNoche * noches : null,
+    total: totalDe(
+      reserva.propiedad.tipo,
+      reserva.precioPorNoche,
+      noches,
+      reserva.personas,
+    ),
     propiedad: {
       id: reserva.propiedad.id,
+      tipo: reserva.propiedad.tipo,
       titulo: reserva.propiedad.titulo,
       direccion: reserva.propiedad.direccion,
       categoria: reserva.propiedad.categoria?.titulo ?? '',
@@ -78,6 +95,8 @@ export function aOcupanteResponse(reserva: Reserva) {
     id: reserva.id,
     entrada: reserva.entrada,
     salida: reserva.salida,
+    horaLlegada: reserva.horaLlegada,
+    personas: reserva.personas ?? null,
     huesped: {
       id: reserva.huesped.id,
       nombre: reserva.huesped.nombre,

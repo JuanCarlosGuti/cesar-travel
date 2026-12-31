@@ -7,14 +7,20 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { BuscadorComponent } from '../../comun/buscador/buscador';
+import { EsqueletoTarjetasComponent } from '../../comun/esqueleto-tarjetas/esqueleto-tarjetas';
+import { FiltrosComponent } from '../../comun/filtros/filtros';
 import { PaginadorComponent } from '../../comun/paginador/paginador';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
+import { fechaCorta } from '../../nucleo/fechas';
+import { OFERTAS, TipoOferta } from '../../nucleo/ofertas';
+import { Filtros, SIN_FILTROS, leerFiltros } from '../../nucleo/filtros';
 import {
+  Caracteristica,
   Categoria,
   Municipio,
   PropiedadResumen,
@@ -23,43 +29,15 @@ import {
 
 const POR_PAGINA = 8;
 
-interface Filtros {
-  municipioId: number | null;
-  categoriaId: number | null;
-  desde: string | null;
-  hasta: string | null;
-}
-
-/** Convierte un queryParam a número, descartando basura como `?municipioId=abc`. */
-function numero(valor: string | null): number | null {
-  const convertido = Number(valor);
-  return valor && Number.isFinite(convertido) && convertido > 0 ? convertido : null;
-}
-
-/** `2026-07-19` → `19 de julio` (sin `Date`, que interpretaría UTC y correría un día). */
-function fechaLegible(iso: string): string {
-  const meses = [
-    'enero',
-    'febrero',
-    'marzo',
-    'abril',
-    'mayo',
-    'junio',
-    'julio',
-    'agosto',
-    'septiembre',
-    'octubre',
-    'noviembre',
-    'diciembre',
-  ];
-  const [, mes, dia] = iso.split('-');
-  const indice = Number(mes) - 1;
-  return meses[indice] ? `${Number(dia)} de ${meses[indice]}` : iso;
-}
-
 @Component({
   selector: 'app-resultados',
-  imports: [BuscadorComponent, PaginadorComponent, TarjetaPropiedadComponent],
+  imports: [
+    BuscadorComponent,
+    EsqueletoTarjetasComponent,
+    FiltrosComponent,
+    PaginadorComponent,
+    TarjetaPropiedadComponent,
+  ],
   templateUrl: './resultados.html',
   styleUrl: './resultados.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,19 +45,22 @@ function fechaLegible(iso: string): string {
 export class ResultadosComponent {
   private readonly api = inject(ApiService);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly filtros = signal<Filtros>({
-    municipioId: null,
-    categoriaId: null,
-    desde: null,
-    hasta: null,
-  });
+  /** Viene de la ruta: /alojamientos, /vehiculos o /experiencias. */
+  protected readonly tipo: TipoOferta = this.ruta.snapshot.data['tipo'] ?? 'ALOJAMIENTO';
+  protected readonly textos = OFERTAS[this.tipo];
+
+  protected readonly filtros = signal<Filtros>(SIN_FILTROS);
   protected readonly propiedades = signal<PropiedadResumen[]>([]);
   protected readonly resumenes = signal<Record<number, ResumenResenas>>({});
   protected readonly municipios = signal<Municipio[]>([]);
   protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly servicios = signal<Caracteristica[]>([]);
+  /** Solo la primera vez: al cambiar un filtro, los resultados de antes se quedan. */
   protected readonly cargando = signal(true);
+  protected readonly actualizando = signal(false);
   protected readonly error = signal(false);
   protected readonly pagina = signal(1);
 
@@ -91,65 +72,68 @@ export class ResultadosComponent {
     return this.propiedades().slice(inicio, inicio + POR_PAGINA);
   });
 
-  /** "Resultados en Palomino, La Guajira" / "Resultados de Cabañas" / "Todos los alojamientos". */
+  /** "Experiencias en Palomino, La Guajira" / "Cabañas" / "Alojamientos". */
   protected readonly titulo = computed(() => {
     const { municipioId, categoriaId } = this.filtros();
     const municipio = this.municipios().find((item) => item.id === municipioId);
     if (municipio) {
       // Con 1.122 municipios hay nombres repetidos entre departamentos: se aclara cuál es.
-      return `Resultados en ${municipio.nombre}, ${municipio.departamento}`;
+      return `${this.textos.titulo} en ${municipio.nombre}, ${municipio.departamento}`;
     }
     const categoria = this.categorias().find((item) => item.id === categoriaId);
     if (categoria) {
-      return `Resultados de ${categoria.titulo}`;
+      return categoria.titulo;
     }
-    return 'Todos los alojamientos';
+    return this.hayFiltros() ? `${this.textos.titulo} según tus filtros` : this.textos.titulo;
+  });
+
+  protected readonly hayFiltros = computed(() => {
+    const { municipioId, categoriaId, desde, personas, precioMax, servicios } = this.filtros();
+    return !!(municipioId || categoriaId || desde || personas || precioMax || servicios.length);
   });
 
   /** Sufijo con el rango de fechas, solo cuando la búsqueda es por disponibilidad. */
   protected readonly rango = computed(() => {
     const { desde, hasta } = this.filtros();
-    return desde && hasta ? `disponibles del ${fechaLegible(desde)} al ${fechaLegible(hasta)}` : '';
+    return desde && hasta ? `disponibles del ${fechaCorta(desde)} al ${fechaCorta(hasta)}` : '';
+  });
+
+  /** Lo buscado viaja a la ficha y a la reserva, para no volver a elegirlo. */
+  protected readonly estadia = computed(() => {
+    const { desde, hasta, personas } = this.filtros();
+    return { entrada: desde, salida: hasta, personas };
   });
 
   constructor() {
-    // Alcanza con los destinos que tienen alojamientos: es de donde puede venir el filtro.
+    // Alcanza con los destinos que tienen algo publicado: es de donde puede venir el filtro.
     this.api
-      .municipios({ conPropiedades: true })
+      .municipios({ conPropiedades: true, tipo: this.tipo })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (lista) => this.municipios.set(lista), error: () => undefined });
 
     this.api
-      .categorias()
+      .categorias(this.tipo)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (lista) => this.categorias.set(lista), error: () => undefined });
 
-    // Las búsquedas encadenadas (cambiar municipio estando ya en /buscar) llegan como
+    this.api
+      .caracteristicas(this.tipo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (lista) => this.servicios.set(lista), error: () => undefined });
+
+    // Las búsquedas encadenadas (cambiar municipio estando ya en la lista) llegan como
     // un nuevo valor de queryParams sin recrear el componente: por eso se escucha el flujo.
     this.ruta.queryParamMap
       .pipe(
-        map(
-          (parametros): Filtros => ({
-            municipioId: numero(parametros.get('municipioId')),
-            categoriaId: numero(parametros.get('categoriaId')),
-            desde: parametros.get('desde'),
-            hasta: parametros.get('hasta'),
-          }),
-        ),
+        map(leerFiltros),
         tap((filtros) => {
           this.filtros.set(filtros);
-          this.cargando.set(true);
+          this.actualizando.set(true);
           this.error.set(false);
-          this.pagina.set(1);
         }),
         switchMap((filtros) =>
           forkJoin({
-            propiedades: this.api
-              .propiedades({
-                categoriaId: filtros.categoriaId ?? undefined,
-                municipioId: filtros.municipioId ?? undefined,
-              })
-              .pipe(catchError(() => of(null))),
+            propiedades: this.api.propiedades(filtros, this.tipo).pipe(catchError(() => of(null))),
             ocupadas:
               filtros.desde && filtros.hasta
                 ? this.api
@@ -162,6 +146,8 @@ export class ResultadosComponent {
       )
       .subscribe(({ propiedades, ocupadas }) => {
         this.cargando.set(false);
+        this.actualizando.set(false);
+        this.pagina.set(1);
         if (!propiedades) {
           this.error.set(true);
           this.propiedades.set([]);
@@ -190,8 +176,21 @@ export class ResultadosComponent {
     document.getElementById('listado')?.scrollIntoView({ behavior: 'smooth' });
   }
 
+  /** Solo toca lo que cambió; el resto de la búsqueda sigue en la URL. */
+  protected filtrar(cambio: Partial<Filtros>): void {
+    const { servicios, ...resto } = cambio;
+    this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { ...resto, ...(servicios ? { servicios: servicios.join(',') || null } : {}) },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected verTodos(): void {
+    this.router.navigate([], { relativeTo: this.ruta, queryParams: {} });
+  }
+
   private cargarResumenes(ids: number[]): void {
-    this.resumenes.set({});
     if (!ids.length) {
       return;
     }

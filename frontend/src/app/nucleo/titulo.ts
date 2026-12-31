@@ -4,7 +4,7 @@ import { RouterStateSnapshot, TitleStrategy } from '@angular/router';
 
 export const MARCA = 'Del Valle al Mar';
 // Igual al <title> de index.html, que es el que ven los buscadores en la home.
-const TITULO_HOME = `${MARCA} — Fincas, cabañas y casas del Cesar a La Guajira`;
+const TITULO_HOME = `${MARCA} — Alojamientos, vehículos y experiencias del Cesar a La Guajira`;
 
 /**
  * Título del navegador por página: "Mis reservas · Del Valle al Mar". Antes todas

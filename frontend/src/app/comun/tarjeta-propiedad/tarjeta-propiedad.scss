@@ -14,6 +14,7 @@
   display: flex;
   height: 100%;
   overflow: hidden;
+  position: relative;
   transition:
     transform 200ms ease-in-out,
     box-shadow 200ms ease-in-out,
@@ -131,13 +132,27 @@
   margin-top: auto;
   padding-top: 10px;
   padding-bottom: 10px;
-  transition:
-    background-color 160ms ease-in-out,
-    transform 160ms ease-in-out;
+  transition: background-color 160ms ease-in-out;
 
   &:hover {
     background-color: color.adjust($colorPpal, $lightness: -6%);
-    transform: translateY(-1px);
+  }
+
+  // El enlace cubre toda la tarjeta: se puede tocar la foto, que es lo que uno intenta.
+  &::after {
+    border-radius: 14px;
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 3px solid $colorClaro;
+      outline-offset: -3px;
+    }
   }
 }
 

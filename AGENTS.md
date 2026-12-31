@@ -1,6 +1,6 @@
 # Del Valle al Mar — contexto para sesiones de IA
 
-Plataforma de alojamientos del Cesar y La Guajira. Monolito **NestJS + Angular** en un
+Alojamientos, vehículos y experiencias del Cesar y La Guajira. Monolito **NestJS + Angular** en un
 monorepo con npm workspaces. Usuario: desarrollador con experiencia en TypeScript/Angular.
 
 **Marca visible: "Del Valle al Mar"** (así, con mayúsculas en Del, Valle y Mar), dominio
@@ -43,6 +43,22 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   una cuenta ADMIN. `repartirCatalogoDemo()` pasó a cada uno lo suyo en producción
   (05/10/2026) y después no hace nada; no le da alojamientos a un correo que ya existía
   (los correos están en este repo público y alguien pudo registrarse antes).
+- **Tres ofertas, una tabla** (`propiedades/ofertas.ts` en el backend, `nucleo/ofertas.ts` en el
+  frontend): `Propiedad.tipo` es `ALOJAMIENTO`, `VEHICULO` o `EXPERIENCIA` y no cambia después de
+  publicar. Comparten fotos, reservas, reseñas y chat; lo propio va en `detalles` (JSON) y lo
+  valida `detallesDe()`. Categorías y servicios también tienen `tipo` y no se mezclan.
+  `precioPorNoche` es por noche, por día o **por persona**, según el tipo.
+- **Reservar una experiencia** es distinto: un solo día (la salida es el día siguiente) que
+  comparten varios grupos hasta llenar `capacidad`. `disponibilidad` devuelve solo los días
+  llenos y `ocupadas` la excluye solo si no le queda ni un día con cupo en el rango.
+- **Cualquiera con vehículo puede ofrecerlo**, también como conductor, sin pedirle empresa ni
+  registros: decisión del usuario (31/12/2026). La confianza la dan las **calificaciones**: solo
+  reseña quien terminó su reserva, el catálogo sale por defecto con lo mejor calificado primero
+  (`ordenarPorCalificacion`) y cada persona muestra el promedio de todo lo que ofrece.
+- **Página del anfitrión** (`/anfitriones/:id`): solo existe para quien tiene algo publicado, no
+  es de prueba ni está bloqueado, y nunca muestra el correo.
+- `sembrarOfertas()` puso los vehículos y experiencias de demo una sola vez (31/12/2026): la
+  señal es que ya haya categorías de esos tipos.
 - Frontend Angular 20 **standalone + signals**, rutas con `loadComponent` (lazy), `@if`/`@for`
   (nunca `*ngIf`/`*ngFor`), `input()`/`output()` como funciones, OnPush.
 - El backend sirve el build de Angular (un proceso, un puerto): `useStaticAssets` los
@@ -57,7 +73,7 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (CDN, analítica, otro iframe) **hay que sumarlo a la CSP** o el navegador lo bloquea solo
   en producción. Swagger (`/api/docs`) existe solo fuera de producción. Login y registro
   tienen límite de intentos por IP (`@nestjs/throttler`).
-- El sitio es una **demo de portafolio**: los alojamientos del seed son ficticios y un aviso
+- El sitio es una **demo de portafolio**: lo que publica el seed es ficticio y un aviso
   fijo bajo el header lo dice (`app.html`). No quitarlo mientras el catálogo no sea real.
   La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp), no
   en el aviso: el usuario no quiere nada invasivo.

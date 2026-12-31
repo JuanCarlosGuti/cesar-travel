@@ -1,7 +1,7 @@
 <article class="tarjeta">
   <div class="foto">
     @if (imagen(); as url) {
-      <img [src]="url" [alt]="propiedad().titulo" loading="lazy" />
+      <img [src]="url | foto: 640" [alt]="propiedad().titulo" loading="lazy" />
     } @else {
       <div class="foto-vacia" aria-hidden="true">Del Valle al Mar</div>
     }
@@ -24,16 +24,14 @@
       <span>{{ ubicacion() }}</span>
     </p>
 
-    <p class="datos">
-      {{ propiedad().habitaciones }}
-      {{ propiedad().habitaciones === 1 ? 'habitación' : 'habitaciones' }} ·
-      {{ propiedad().banos }} {{ propiedad().banos === 1 ? 'baño' : 'baños' }}
-    </p>
+    <p class="datos">{{ datos() }}</p>
 
     @if (propiedad().precioPorNoche; as precio) {
-      <p class="precio"><strong>{{ precio | pesos }}</strong> por noche</p>
+      <p class="precio"><strong>{{ precio | pesos }}</strong> {{ por() }}</p>
     }
 
-    <a class="ver" [routerLink]="['/propiedades', propiedad().id]">Ver detalle</a>
+    <a class="ver" [routerLink]="['/propiedades', propiedad().id]" [queryParams]="estadia()"
+      >Ver detalle<span class="solo-lector"> de {{ propiedad().titulo }}</span></a
+    >
   </div>
 </article>

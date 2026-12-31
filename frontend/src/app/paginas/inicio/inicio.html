@@ -1,8 +1,20 @@
 <section class="hero">
+  <!-- Decorativa. Los nombres y el corte se repiten en PRECARGA_PORTADA (spa.controller.ts). -->
+  <picture class="hero-foto">
+    <source
+      media="(max-width: 47.8125rem)"
+      srcset="/portada/costa-800.webp"
+      width="800"
+      height="1300"
+    />
+    <img src="/portada/costa-1600.webp" alt="" width="1600" height="820" fetchpriority="high" />
+  </picture>
   <div class="hero-contenido">
     <p class="antetitulo">Cesar &amp; La Guajira</p>
-    <h1>Alojamientos con el sol del Cesar y el mar de La Guajira</h1>
-    <p class="bajada">Fincas, cabañas y casas — del Cesar a La Guajira.</p>
+    <h1>Dónde dormir, en qué moverte y qué vivir</h1>
+    <p class="bajada">
+      Fincas y cabañas, carros para recorrer la región y planes con la gente que la conoce.
+    </p>
 
     <app-buscador />
 
@@ -15,64 +27,80 @@
   </div>
 </section>
 
-<section class="seccion categorias-seccion">
-  <div class="contenedor">
-    <header class="seccion-encabezado">
-      <h2>Buscar por tipo de alojamiento</h2>
-      <p>Elige el estilo de viaje y te mostramos lo disponible.</p>
-    </header>
+@for (seccion of secciones(); track seccion.tipo) {
+  <section class="seccion">
+    <div class="contenedor">
+      <header class="seccion-encabezado">
+        <div>
+          <h2>{{ seccion.titulo }}</h2>
+          <p>{{ seccion.bajada }}</p>
+        </div>
+        <a class="ver-todo" [routerLink]="seccion.ruta">Ver {{ seccion.plural }}</a>
+      </header>
 
-    <div class="grilla-categorias">
-      @for (categoria of categorias(); track categoria.id) {
-        <a
-          class="categoria"
-          [routerLink]="['/buscar']"
-          [queryParams]="{ categoriaId: categoria.id }"
-        >
-          @if (categoria.imagenUrl; as url) {
-            <img [src]="url" [alt]="categoria.titulo" />
-          } @else {
-            <div class="categoria-vacia" aria-hidden="true"></div>
+      @if (seccion.tipo === 'EXPERIENCIA') {
+        <div class="grilla-categorias">
+          @for (categoria of seccion.categorias; track categoria.id) {
+            <a
+              class="categoria"
+              [routerLink]="seccion.ruta"
+              [queryParams]="{ categoriaId: categoria.id }"
+            >
+              @if (categoria.imagenUrl; as url) {
+                <img [src]="url | foto: 600" alt="" loading="lazy" />
+              } @else {
+                <div class="categoria-vacia" aria-hidden="true"></div>
+              }
+              <span class="categoria-titulo">{{ categoria.titulo }}</span>
+            </a>
           }
-          <span class="categoria-titulo">{{ categoria.titulo }}</span>
+        </div>
+      } @else {
+        <div class="atajos">
+          @for (categoria of seccion.categorias; track categoria.id) {
+            <a [routerLink]="seccion.ruta" [queryParams]="{ categoriaId: categoria.id }">
+              {{ categoria.titulo }}
+            </a>
+          }
+        </div>
+      }
+
+      @if (cargando()) {
+        <app-esqueleto-tarjetas />
+      } @else if (error()) {
+        <p class="aviso">No pudimos cargar esta parte. Prueba de nuevo en un rato.</p>
+      } @else if (!seccion.muestra.length) {
+        <p class="aviso">Todavía no hay nada publicado aquí.</p>
+      } @else {
+        <div class="grilla-propiedades">
+          @for (propiedad of seccion.muestra; track propiedad.id) {
+            <app-tarjeta-propiedad
+              [propiedad]="propiedad"
+              [promedio]="resumenes()[propiedad.id]?.promedio ?? 0"
+              [cantidadResenas]="resumenes()[propiedad.id]?.cantidad ?? 0"
+            />
+          }
+        </div>
+      }
+    </div>
+  </section>
+}
+
+<section class="ofrece">
+  <div class="contenedor">
+    <h2>¿Conoces la región? Ofrece lo que tienes y lo que sabes</h2>
+    <p>
+      Tu casa, tu carro o eso que haces bien: tocar acordeón, tejer, encontrar flamencos, contar el
+      pueblo.
+    </p>
+    <div class="ofrece-opciones">
+      @for (tipo of tipos; track tipo) {
+        <a routerLink="/publicar" [queryParams]="{ tipo }">
+          <app-icono-oferta [tipo]="tipo" />
+          <strong>{{ ofertas[tipo].publicar }}</strong>
+          <span>{{ ofertas[tipo].invitacion }}</span>
         </a>
       }
     </div>
-  </div>
-</section>
-
-<section class="seccion" id="recomendaciones">
-  <div class="contenedor">
-    <header class="seccion-encabezado">
-      <h2>Recomendaciones</h2>
-      <p>Una muestra de los alojamientos publicados.</p>
-    </header>
-
-    @if (cargando()) {
-      <p class="aviso">Cargando alojamientos…</p>
-    } @else if (error()) {
-      <p class="aviso">
-        No pudimos cargar los alojamientos en este momento. Prueba de nuevo en un rato.
-      </p>
-    } @else if (!total()) {
-      <p class="aviso">Todavía no hay alojamientos publicados.</p>
-    } @else {
-      <div class="grilla-propiedades">
-        @for (propiedad of visibles(); track propiedad.id) {
-          <app-tarjeta-propiedad
-            [propiedad]="propiedad"
-            [promedio]="promedioDe(propiedad.id)"
-            [cantidadResenas]="cantidadDe(propiedad.id)"
-          />
-        }
-      </div>
-
-      <app-paginador
-        [total]="total()"
-        [porPagina]="porPagina"
-        [pagina]="pagina()"
-        (cambio)="cambiarPagina($event)"
-      />
-    }
   </div>
 </section>

@@ -106,6 +106,9 @@ async function bootstrap(): Promise<void> {
     setHeaders: (res: ServerResponse, ruta: string) => {
       if (/-[A-Z0-9]{8}\.(js|css)$/.test(ruta)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (/[\\/]portada[\\/]/.test(ruta)) {
+        // Sin hash en el nombre: un mes, y si la foto cambia, se le cambia el nombre.
+        res.setHeader('Cache-Control', 'public, max-age=2592000');
       }
     },
   });

@@ -1,7 +1,7 @@
 # Del Valle al Mar
 
-Plataforma de alojamientos del **Cesar y La Guajira**: catálogo por municipio, búsqueda por
-fechas disponibles, reservas, reseñas de huéspedes y chat interno entre viajero y anfitrión.
+Alojamientos, vehículos y experiencias del **Cesar y La Guajira**: catálogo por municipio,
+búsqueda por fechas disponibles, reservas, reseñas y chat interno entre viajero y anfitrión.
 
 En producción: **https://delvallealmar.com**. El repositorio, los paquetes y la base
 conservan el nombre original del proyecto, `cesar-travel`; la marca visible es Del Valle
@@ -32,7 +32,7 @@ Abrir **http://localhost:3000** — documentación de la API en `/api/docs` (Swa
 fuera de producción).
 
 La primera vez, la base se crea sola y se siembra: los 1.122 municipios de Colombia más 2
-destinos turísticos, 4 categorías, 28 alojamientos de demostración en 12 lugares del Cesar
+destinos turísticos, 4 categorías, 28 alojamientos, 6 vehículos y 6 experiencias de demostración en el Cesar
 y La Guajira repartidos entre 6 anfitriones ficticios (uno por zona, cuentas de usuario
 normal) y una cuenta ADMIN (`anfitrion@delvallealmar.com`), que no es dueña de ningún
 alojamiento. El seed solo corre si la base está vacía, así que es seguro en cada arranque.
@@ -47,7 +47,7 @@ Los anfitriones (`ANFITRIONES_DEMO` en `backend/src/database/datos-demo.ts`) ent
 local con `desarrollo-local`. En producción se crean con una contraseña aleatoria que nadie
 conoce, y un ADMIN les asigna una desde `/admin` → Usuarios.
 
-El sitio es una **demostración**: los alojamientos del catálogo son ficticios y un aviso
+El sitio es una **demostración**: lo publicado en el catálogo es ficticio y un aviso
 visible en todas las páginas lo dice.
 
 Para desarrollar el frontend con recarga automática: `npm run front`
@@ -132,11 +132,15 @@ no es el despliegue de producción.
   —Palomino, Cabo de la Vela— porque son los nombres por los que la gente busca. El
   buscador, en cambio, solo ofrece los lugares donde ya hay alojamientos publicados.
 - **Búsqueda por fechas**: excluye las propiedades con reservas solapadas en el rango.
+- **Filtros**: número de personas, tipo, precio máximo y servicios, con orden por precio. Van en
+  la URL, así que una búsqueda se puede compartir.
+- **Calendario de disponibilidad** por mes en la ficha y al reservar, manejable con teclado
+  (flechas, Inicio/Fin, Re Pág/Av Pág) y lector de pantalla.
 - **Detalle**: galería con visor, servicios, políticas, mapa del municipio (OpenStreetMap),
   reseñas y — para el anfitrión — la lista de quién reservó y cuándo.
 - **Reservas** con validación de solapamiento (rango semiabierto: se puede entrar el mismo
   día que otro huésped se va), límites contra el abuso (desde hoy, hasta un año adelante,
-  máximo 30 noches, el dueño no reserva lo suyo) y cancelación antes de la entrada.
+  máximo 30 noches, sin pasar de la capacidad, el dueño no reserva lo suyo) y cancelación antes de la entrada.
 - **Reseñas**: solo quien se hospedó y ya terminó su estadía, una por propiedad.
 - **Chat interno** huésped↔anfitrión por alojamiento, con no leídos y actualización por
   sondeo. La conversación se crea con el primer mensaje, que se escribe en la misma ficha.
@@ -174,7 +178,7 @@ backend/    NestJS 11 — API REST + sirve el build de Angular
   test/            suite e2e de reglas de negocio
 frontend/   Angular 20 standalone + signals
   src/app/paginas  una carpeta por ruta (inicio, detalle, reservar, admin, legales…)
-  src/app/comun    header, footer, buscador, tarjeta, paginador, logo (canaguate-mark)
+  src/app/comun    header, footer, buscador, filtros, calendario, tarjeta, paginador, logo
   src/app/nucleo   cliente de la API, sesión, guards, interceptor del JWT, analítica
   src/styles       variables de marca (_tokens.scss)
 config/deploy.yml  despliegue con Kamal 2

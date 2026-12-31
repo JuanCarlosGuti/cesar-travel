@@ -1,0 +1,47 @@
+@if (cargando()) {
+  <div class="contenedor"><app-esqueleto-tarjetas /></div>
+} @else if (perfil(); as a) {
+  <header class="cabeza">
+    <div class="contenedor cabeza__interior">
+      <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
+      <div>
+        <h1>{{ a.nombre }} {{ a.apellido }}</h1>
+        @if (nota(); as nota) {
+          <p class="nota">
+            @if (nota.cantidad) {
+              <app-estrellas [valor]="nota.promedio" [cantidad]="nota.cantidad" />
+              <strong>{{ nota.promedio.toFixed(1).replace('.', ',') }}</strong>
+            } @else {
+              Nuevo en Del Valle al Mar: todavía sin calificaciones
+            }
+          </p>
+        }
+        @if (a.presentacion) {
+          <p class="presentacion">{{ a.presentacion }}</p>
+        }
+        @if (a.idiomas) {
+          <p class="idiomas">Habla {{ a.idiomas }}</p>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="contenedor">
+    @for (grupo of grupos(); track grupo.tipo) {
+      <section class="grupo">
+        <h2>{{ grupo.titulo }}</h2>
+        <div class="grilla">
+          @for (oferta of grupo.ofertas; track oferta.id) {
+            <app-tarjeta-propiedad [propiedad]="oferta" />
+          }
+        </div>
+      </section>
+    }
+  </div>
+} @else {
+  <div class="contenedor vacio">
+    <h1>No encontramos a esta persona</h1>
+    <p>Puede que ya no tenga nada publicado.</p>
+    <a routerLink="/">Volver al inicio</a>
+  </div>
+}

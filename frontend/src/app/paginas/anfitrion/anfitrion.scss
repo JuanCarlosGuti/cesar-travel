@@ -1,0 +1,115 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  padding-bottom: 48px;
+}
+
+.contenedor {
+  margin: 0 auto;
+  max-width: $mx-w;
+  padding: 0 20px;
+}
+
+.cabeza {
+  background: linear-gradient(135deg, $Dark 0%, #0d1c2e 100%);
+  color: $light;
+  margin-bottom: 32px;
+  padding: 40px 0;
+}
+
+.cabeza__interior {
+  align-items: center;
+  display: flex;
+  gap: 24px;
+}
+
+.avatar {
+  background: $colorPpal;
+  border-radius: 50%;
+  color: $Dark;
+  display: grid;
+  flex: 0 0 88px;
+  font-family: $fontSerif;
+  font-size: 2rem;
+  font-weight: 700;
+  height: 88px;
+  width: 88px;
+  place-items: center;
+}
+
+h1 {
+  font-family: $fontSerif;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  margin: 0 0 8px;
+}
+
+.presentacion {
+  line-height: 1.6;
+  margin: 0 0 8px;
+  max-width: 60ch;
+  white-space: pre-line;
+}
+
+.idiomas {
+  color: $colorPpal;
+  font-size: 0.92rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.grupo {
+  margin-bottom: 36px;
+
+  h2 {
+    font-family: $fontSerif;
+    font-size: 1.5rem;
+    margin: 0 0 16px;
+  }
+}
+
+.grilla {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.vacio {
+  padding: 72px 20px;
+  text-align: center;
+
+  a {
+    color: $colorClaro;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
+@include breakpoint-down('medium') {
+  .cabeza__interior {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .grilla {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nota {
+  margin: 0 0 10px;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 8px;
+}
+
+// Sobre Noche, el gris de las estrellas y su cuenta no se leían.
+.nota app-estrellas {
+  background: $light;
+  border-radius: 999px;
+  color: $Dark;
+  padding: 4px 12px;
+}

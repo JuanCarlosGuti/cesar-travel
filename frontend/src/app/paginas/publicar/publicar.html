@@ -1,17 +1,33 @@
 <section class="publicar">
   <header class="encabezado">
-    <h1>{{ edicion() ? 'Editar alojamiento' : 'Publicar alojamiento' }}</h1>
-    <p>
-      {{
-        edicion()
-          ? 'Actualiza los datos y las fotos de tu alojamiento.'
-          : 'Cuéntale al mundo cómo es tu alojamiento, en cualquier municipio de Colombia.'
-      }}
-    </p>
+    @if (!tipo()) {
+      <h1>{{ cargando() || error() ? 'Publicar' : '¿Qué quieres ofrecer?' }}</h1>
+      <p>Tu espacio, tu vehículo o lo que sabes de tu tierra.</p>
+    } @else {
+      <h1>{{ edicion() ? 'Editar' : 'Publicar' }} {{ textos().nombre }}</h1>
+      <p>
+        @if (edicion()) {
+          Actualiza los datos y las fotos.
+        } @else {
+          En cualquier municipio de Colombia.
+          <a routerLink="/publicar">Ofrecer otra cosa</a>
+        }
+      </p>
+    }
   </header>
 
   @if (cargando()) {
     <p class="cargando">Cargando formulario…</p>
+  } @else if (!tipo() && !error()) {
+    <div class="opciones">
+      @for (opcion of tipos; track opcion) {
+        <a routerLink="/publicar" [queryParams]="{ tipo: opcion }">
+          <app-icono-oferta [tipo]="opcion" />
+          <strong>{{ ofertas[opcion].publicar }}</strong>
+          <span>{{ ofertas[opcion].invitacion }}</span>
+        </a>
+      }
+    </div>
   } @else {
     @if (aviso(); as mensaje) {
       <p class="aviso" role="status">{{ mensaje }}</p>
@@ -23,7 +39,7 @@
     <form class="formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
       <!-- Datos básicos -->
       <fieldset class="bloque">
-        <legend>Datos del alojamiento</legend>
+        <legend>Lo principal</legend>
 
         <label class="campo campo-ancho">
           <span>Título</span>
@@ -31,7 +47,7 @@
             type="text"
             formControlName="titulo"
             maxlength="120"
-            placeholder="Cabaña frente al mar en Palomino"
+            [placeholder]="ayudas().titulo"
           />
           @if (formulario.controls.titulo.touched && formulario.controls.titulo.invalid) {
             <small class="error-campo">Escribe un título de hasta 120 caracteres.</small>
@@ -88,26 +104,110 @@
           }
         </label>
 
+        @if (tipo() === 'ALOJAMIENTO') {
+          <label class="campo">
+            <span>Habitaciones</span>
+            <input type="number" min="1" formControlName="habitaciones" />
+            @if (
+              formulario.controls.habitaciones.touched && formulario.controls.habitaciones.invalid
+            ) {
+              <small class="error-campo">Tiene que haber al menos una habitación.</small>
+            }
+          </label>
+
+          <label class="campo">
+            <span>Baños</span>
+            <input type="number" min="1" formControlName="banos" />
+            @if (formulario.controls.banos.touched && formulario.controls.banos.invalid) {
+              <small class="error-campo">Tiene que haber al menos un baño.</small>
+            }
+          </label>
+        }
+
+        @if (tipo() === 'VEHICULO') {
+          <label class="campo">
+            <span>Marca y línea</span>
+            <input type="text" formControlName="marca" maxlength="80" placeholder="Renault Duster" />
+            @if (formulario.controls.marca.touched && formulario.controls.marca.invalid) {
+              <small class="error-campo">Escribe la marca y la línea.</small>
+            }
+          </label>
+
+          <label class="campo">
+            <span>Modelo (año) <em>(opcional)</em></span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1950"
+              max="2100"
+              formControlName="anio"
+              placeholder="2022"
+            />
+            @if (formulario.controls.anio.touched && formulario.controls.anio.invalid) {
+              <small class="error-campo">Escribe el año del vehículo, por ejemplo 2022.</small>
+            }
+          </label>
+
+          <label class="campo">
+            <span>Cambios <em>(opcional)</em></span>
+            <select formControlName="transmision">
+              <option value="">No aplica</option>
+              <option value="MECANICA">Mecánico</option>
+              <option value="AUTOMATICA">Automático</option>
+            </select>
+          </label>
+
+          <label class="campo">
+            <span>¿Quién maneja?</span>
+            <select formControlName="modalidad">
+              <option value="SIN_CONDUCTOR">Quien lo alquila</option>
+              <option value="CON_CONDUCTOR">Yo, voy como conductor</option>
+            </select>
+          </label>
+        }
+
+        @if (tipo() === 'EXPERIENCIA') {
+          <label class="campo">
+            <span>¿Cuántas horas dura?</span>
+            <input type="number" inputmode="numeric" min="1" max="24" formControlName="duracionHoras" />
+            @if (
+              formulario.controls.duracionHoras.touched && formulario.controls.duracionHoras.invalid
+            ) {
+              <small class="error-campo">Escribe cuántas horas dura, entre 1 y 24.</small>
+            }
+          </label>
+
+          <label class="campo">
+            <span>Horas de salida <em>(opcional)</em></span>
+            <input type="text" formControlName="horarios" maxlength="80" placeholder="08:00, 15:00" />
+          </label>
+
+          <label class="campo">
+            <span>Idiomas <em>(opcional)</em></span>
+            <input type="text" formControlName="idiomas" maxlength="120" placeholder="Español" />
+          </label>
+
+          <label class="campo campo-ancho">
+            <span>¿Qué incluye? <em>(opcional)</em></span>
+            <textarea
+              formControlName="incluye"
+              rows="2"
+              maxlength="500"
+              placeholder="Refrigerio, materiales, transporte desde el pueblo…"
+            ></textarea>
+          </label>
+        }
+
         <label class="campo">
-          <span>Habitaciones</span>
-          <input type="number" min="1" formControlName="habitaciones" />
-          @if (
-            formulario.controls.habitaciones.touched && formulario.controls.habitaciones.invalid
-          ) {
-            <small class="error-campo">Tiene que haber al menos una habitación.</small>
+          <span>{{ ayudas().capacidad }}</span>
+          <input type="number" inputmode="numeric" min="1" max="50" formControlName="capacidad" />
+          @if (formulario.controls.capacidad.touched && formulario.controls.capacidad.invalid) {
+            <small class="error-campo">Escribe un número entre 1 y 50.</small>
           }
         </label>
 
         <label class="campo">
-          <span>Baños</span>
-          <input type="number" min="1" formControlName="banos" />
-          @if (formulario.controls.banos.touched && formulario.controls.banos.invalid) {
-            <small class="error-campo">Tiene que haber al menos un baño.</small>
-          }
-        </label>
-
-        <label class="campo campo-ancho">
-          <span>Precio por noche, en pesos</span>
+          <span>{{ ayudas().precio }}</span>
           <input
             type="number"
             inputmode="numeric"
@@ -115,7 +215,7 @@
             max="10000000"
             step="1000"
             formControlName="precioPorNoche"
-            placeholder="180000"
+            [placeholder]="ayudas().ejemploPrecio"
           />
           @if (
             formulario.controls.precioPorNoche.touched && formulario.controls.precioPorNoche.invalid
@@ -127,14 +227,14 @@
         </label>
 
         <label class="campo campo-ancho">
-          <span>Dirección</span>
+          <span>{{ ayudas().direccion }}</span>
           <input
             type="text"
             formControlName="direccion"
-            placeholder="Calle 3 # 12-45, barrio El Centro"
+            [placeholder]="ayudas().ejemploDireccion"
           />
           @if (formulario.controls.direccion.touched && formulario.controls.direccion.invalid) {
-            <small class="error-campo">Escribe la dirección del alojamiento.</small>
+            <small class="error-campo">Escribe dónde es.</small>
           }
         </label>
 
@@ -143,7 +243,7 @@
           <textarea
             formControlName="descripcion"
             rows="5"
-            placeholder="Cuenta cómo es el lugar, qué se ve, qué hay cerca…"
+            [placeholder]="ayudas().descripcion"
           ></textarea>
           @if (
             formulario.controls.descripcion.touched && formulario.controls.descripcion.invalid
@@ -155,7 +255,7 @@
 
       <!-- Servicios -->
       <fieldset class="bloque">
-        <legend>Servicios</legend>
+        <legend>{{ tipo() === 'ALOJAMIENTO' ? 'Servicios' : 'Detalles' }}</legend>
 
         <div class="caracteristicas">
           @for (caracteristica of caracteristicas(); track caracteristica.id) {
@@ -174,7 +274,7 @@
           formulario.controls.caracteristicaIds.touched &&
           formulario.controls.caracteristicaIds.invalid
         ) {
-          <small class="error-campo">Elige al menos un servicio.</small>
+          <small class="error-campo">Elige al menos uno.</small>
         }
       </fieldset>
 
@@ -187,7 +287,7 @@
           <ul class="galeria">
             @for (imagen of imagenesExistentes(); track imagen.id) {
               <li class="miniatura">
-                <img [src]="imagen.url" [alt]="imagen.titulo ?? 'Foto del alojamiento'" />
+                <img [src]="imagen.url" [alt]="imagen.titulo ?? 'Foto publicada'" />
                 <button
                   type="button"
                   class="quitar"
@@ -237,14 +337,14 @@
 
       <!-- Políticas -->
       <fieldset class="bloque">
-        <legend>Políticas de la casa</legend>
+        <legend>Condiciones</legend>
 
         <label class="campo campo-ancho">
           <span>Normas</span>
           <textarea
             formControlName="normas"
             rows="3"
-            placeholder="Horarios de entrada y salida, mascotas, fiestas…"
+            [placeholder]="ayudas().normas"
           ></textarea>
         </label>
 
@@ -253,7 +353,7 @@
           <textarea
             formControlName="saludYSeguridad"
             rows="3"
-            placeholder="Detector de humo, botiquín, protocolos de limpieza…"
+            [placeholder]="ayudas().seguridad"
           ></textarea>
         </label>
 
@@ -265,17 +365,18 @@
             placeholder="Hasta cuándo se puede cancelar y con qué reembolso"
           ></textarea>
         </label>
+
       </fieldset>
 
       <div class="pie">
-        <a class="boton-texto" routerLink="/mis-propiedades">Volver a mis propiedades</a>
+        <a class="boton-texto" routerLink="/mis-propiedades">Volver a mis publicaciones</a>
         <button type="submit" class="boton-ppal" [disabled]="guardando()">
           {{
             guardando()
               ? 'Guardando…'
               : edicion()
                 ? 'Guardar cambios'
-                : 'Publicar alojamiento'
+                : 'Publicar ' + textos().nombre
           }}
         </button>
       </div>

@@ -9,13 +9,35 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { BuscadorComponent } from '../../comun/buscador/buscador';
-import { PaginadorComponent } from '../../comun/paginador/paginador';
+import { EsqueletoTarjetasComponent } from '../../comun/esqueleto-tarjetas/esqueleto-tarjetas';
+import { IconoOfertaComponent } from '../../comun/pestanas-oferta/icono-oferta';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
-import { SesionService } from '../../nucleo/sesion';
+import { FotoPipe } from '../../nucleo/foto';
 import { Categoria, PropiedadResumen, ResumenResenas } from '../../nucleo/modelos';
+import { OFERTAS, TIPOS_OFERTA, TipoOferta } from '../../nucleo/ofertas';
+import { SesionService } from '../../nucleo/sesion';
 
-const POR_PAGINA = 8;
+/** Una muestra de cada cosa; el resto está en su página. */
+const POR_SECCION = 4;
+
+const SECCIONES: { tipo: TipoOferta; titulo: string; bajada: string }[] = [
+  {
+    tipo: 'EXPERIENCIA',
+    titulo: '¿Qué quieres vivir?',
+    bajada: 'Planes con gente que conoce la región y la cuenta de primera mano.',
+  },
+  {
+    tipo: 'ALOJAMIENTO',
+    titulo: '¿Dónde quieres dormir?',
+    bajada: 'Del patio en Valledupar a la hamaca frente al mar.',
+  },
+  {
+    tipo: 'VEHICULO',
+    titulo: '¿En qué te vas a mover?',
+    bajada: 'Para la ciudad, la sierra o el desierto, con conductor o sin él.',
+  },
+];
 
 /** Fisher-Yates: mezcla estable en memoria, sin mutar el arreglo original. */
 function mezclar<T>(elementos: T[]): T[] {
@@ -29,7 +51,14 @@ function mezclar<T>(elementos: T[]): T[] {
 
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink, BuscadorComponent, PaginadorComponent, TarjetaPropiedadComponent],
+  imports: [
+    RouterLink,
+    BuscadorComponent,
+    EsqueletoTarjetasComponent,
+    FotoPipe,
+    IconoOfertaComponent,
+    TarjetaPropiedadComponent,
+  ],
   templateUrl: './inicio.html',
   styleUrl: './inicio.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,30 +68,33 @@ export class InicioComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly sesion = inject(SesionService);
 
-  protected readonly categorias = signal<Categoria[]>([]);
+  protected readonly ofertas = OFERTAS;
+  protected readonly tipos = TIPOS_OFERTA;
+
+  private readonly categorias = signal<Categoria[]>([]);
   /** Ya vienen mezcladas: el orden se fija una sola vez, al cargar. */
-  protected readonly propiedades = signal<PropiedadResumen[]>([]);
-  protected readonly resumenes = signal<Record<number, ResumenResenas>>({});
+  private readonly propiedades = signal<PropiedadResumen[]>([]);
+  protected readonly resumenes = signal<Partial<Record<number, ResumenResenas>>>({});
   protected readonly cargando = signal(true);
   protected readonly error = signal(false);
-  protected readonly pagina = signal(1);
 
-  protected readonly total = computed(() => this.propiedades().length);
-  protected readonly porPagina = POR_PAGINA;
-
-  protected readonly visibles = computed(() => {
-    const inicio = (this.pagina() - 1) * POR_PAGINA;
-    return this.propiedades().slice(inicio, inicio + POR_PAGINA);
-  });
+  protected readonly secciones = computed(() =>
+    SECCIONES.map((seccion) => ({
+      ...seccion,
+      ruta: OFERTAS[seccion.tipo].ruta,
+      plural: OFERTAS[seccion.tipo].plural,
+      categorias: this.categorias().filter(({ tipo }) => tipo === seccion.tipo),
+      muestra: this.propiedades()
+        .filter(({ tipo }) => tipo === seccion.tipo)
+        .slice(0, POR_SECCION),
+    })),
+  );
 
   constructor() {
     this.api
       .categorias()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (lista) => this.categorias.set(lista),
-        error: () => this.categorias.set([]),
-      });
+      .subscribe({ next: (lista) => this.categorias.set(lista), error: () => undefined });
 
     this.api
       .propiedades()
@@ -71,7 +103,9 @@ export class InicioComponent {
         next: (lista) => {
           this.propiedades.set(mezclar(lista));
           this.cargando.set(false);
-          this.cargarResumenes(lista.map((propiedad) => propiedad.id));
+          this.cargarResumenes(
+            this.secciones().flatMap(({ muestra }) => muestra.map(({ id }) => id)),
+          );
         },
         error: () => {
           this.cargando.set(false);
@@ -80,20 +114,7 @@ export class InicioComponent {
       });
   }
 
-  protected promedioDe(id: number): number {
-    return this.resumenes()[id]?.promedio ?? 0;
-  }
-
-  protected cantidadDe(id: number): number {
-    return this.resumenes()[id]?.cantidad ?? 0;
-  }
-
-  protected cambiarPagina(destino: number): void {
-    this.pagina.set(destino);
-    document.getElementById('recomendaciones')?.scrollIntoView({ behavior: 'smooth' });
-  }
-
-  /** Una sola llamada en lote para todas las tarjetas del catálogo. */
+  /** Una sola llamada en lote para todas las tarjetas. */
   private cargarResumenes(ids: number[]): void {
     if (!ids.length) {
       return;
@@ -102,11 +123,10 @@ export class InicioComponent {
       .resumenResenas(ids)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (lista) => {
-          const indice: Record<number, ResumenResenas> = {};
-          lista.forEach((resumen) => (indice[resumen.propiedadId] = resumen));
-          this.resumenes.set(indice);
-        },
+        next: (lista) =>
+          this.resumenes.set(
+            Object.fromEntries(lista.map((resumen) => [resumen.propiedadId, resumen])),
+          ),
         // Sin reseñas la tarjeta igual se ve bien: no vale la pena molestar al usuario.
         error: () => undefined,
       });

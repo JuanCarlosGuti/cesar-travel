@@ -6,6 +6,7 @@ import { Caracteristica } from './entidades/caracteristica.entity';
 import { Categoria } from './entidades/categoria.entity';
 import { Departamento } from './entidades/departamento.entity';
 import { Municipio } from './entidades/municipio.entity';
+import { esTipoOferta } from '../propiedades/ofertas';
 
 /*
  * Orden alfabético en español, en Node y no en la base: el Postgres de producción ordena
@@ -35,8 +36,11 @@ export class CatalogoController {
   ) {}
 
   @Get('categorias')
-  async listarCategorias() {
-    return (await this.categorias.find()).sort(porNombre((c) => c.titulo));
+  async listarCategorias(@Query('tipo') tipo?: string) {
+    const where = esTipoOferta(tipo) ? { tipo } : {};
+    return (await this.categorias.find({ where })).sort(
+      porNombre((c) => c.titulo),
+    );
   }
 
   @Get('departamentos')
@@ -55,6 +59,7 @@ export class CatalogoController {
   async listarMunicipios(
     @Query('departamentoId') departamentoId?: string,
     @Query('conPropiedades') conPropiedades?: string,
+    @Query('tipo') tipo?: string,
   ) {
     const consulta = this.municipios
       .createQueryBuilder('municipio')
@@ -70,7 +75,9 @@ export class CatalogoController {
       consulta.andWhere(
         // Sin las de cuentas de prueba, que el buscador tampoco muestra (DemoService).
         'EXISTS (SELECT 1 FROM propiedades p LEFT JOIN usuarios u ON u.id = p."duenioId" ' +
-          'WHERE p."municipioId" = municipio.id AND u."pruebaVence" IS NULL)',
+          'WHERE p."municipioId" = municipio.id AND u."pruebaVence" IS NULL' +
+          (esTipoOferta(tipo) ? ' AND p."tipo" = :tipo)' : ')'),
+        { tipo },
       );
     }
 
@@ -91,7 +98,10 @@ export class CatalogoController {
   }
 
   @Get('caracteristicas')
-  async listarCaracteristicas() {
-    return (await this.caracteristicas.find()).sort(porNombre((c) => c.nombre));
+  async listarCaracteristicas(@Query('tipo') tipo?: string) {
+    const where = esTipoOferta(tipo) ? { tipo } : {};
+    return (await this.caracteristicas.find({ where })).sort(
+      porNombre((c) => c.nombre),
+    );
   }
 }

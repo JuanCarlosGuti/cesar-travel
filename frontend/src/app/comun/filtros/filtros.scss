@@ -1,0 +1,135 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  margin-bottom: 26px;
+}
+
+.filtros {
+  align-items: end;
+  background: $light;
+  border: 1px solid rgba($Dark, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba($Dark, 0.07);
+  color: $Dark;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 16px 18px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  > span {
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+}
+
+select,
+.desplegar {
+  background-color: $light;
+  border: 1px solid rgba($Dark, 0.25);
+  border-radius: 8px;
+  color: $Dark;
+  font: inherit;
+  font-size: 0.95rem;
+  height: 44px;
+  padding: 0 10px;
+  width: 100%;
+
+  &:focus-visible {
+    border-color: $colorClaro;
+    outline: 2px solid rgba($colorClaro, 0.4);
+  }
+}
+
+.desplegar {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+
+  &::after {
+    border: solid $Dark;
+    border-width: 0 2px 2px 0;
+    content: '';
+    height: 7px;
+    margin: 0 4px 4px auto;
+    transform: rotate(45deg);
+    width: 7px;
+  }
+
+  &.abierto::after {
+    margin-bottom: -4px;
+    transform: rotate(-135deg);
+  }
+}
+
+.cuenta {
+  background: $colorPpal;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 1px 8px;
+}
+
+.lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.servicio {
+  align-items: center;
+  border: 1px solid rgba($Dark, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  font-size: 0.9rem;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px 0 12px;
+
+  &:has(:checked) {
+    background: rgba($colorPpal, 0.2);
+    border-color: $colorPpal;
+    font-weight: 600;
+  }
+
+  input {
+    accent-color: $colorClaro;
+    height: 18px;
+    margin: 0;
+    width: 18px;
+  }
+}
+
+.quitar {
+  background: none;
+  border: 0;
+  color: $colorClaro;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  grid-column: 1 / -1;
+  justify-self: start;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@include breakpoint-down('medium') {
+  .filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+}

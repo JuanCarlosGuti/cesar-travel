@@ -14,6 +14,7 @@ import { Usuario } from './entidades/usuario.entity';
 import { POLITICA_VERSION } from './politica';
 import {
   LoginDto,
+  PerfilDto,
   RegistroDto,
   SesionResponse,
   UsuarioResponse,
@@ -113,6 +114,21 @@ export class AuthService {
     }
     usuario.password = await bcrypt.hash(nueva, 10);
     await this.usuarios.save(usuario);
+  }
+
+  async perfil(solicitante: UsuarioAutenticado) {
+    const { presentacion, idiomas } = await this.usuarios.findOneByOrFail({
+      id: solicitante.id,
+    });
+    return { presentacion, idiomas };
+  }
+
+  async guardarPerfil(solicitante: UsuarioAutenticado, datos: PerfilDto) {
+    await this.usuarios.update(solicitante.id, {
+      presentacion: datos.presentacion?.trim() || null,
+      idiomas: datos.idiomas?.trim() || null,
+    });
+    return this.perfil(solicitante);
   }
 
   /** Pública porque DemoService abre así la sesión de una cuenta de prueba. */

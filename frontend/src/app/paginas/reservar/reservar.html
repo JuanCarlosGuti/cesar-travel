@@ -28,12 +28,12 @@
     <h1>Reserva registrada</h1>
     <p class="confirmacion__bajada">
       Quedó guardada en «Mis reservas». Este es un sitio de demostración: no se hizo ningún
-      cobro y el alojamiento no existe.
+      cobro y lo que reservaste no existe.
     </p>
 
     <dl class="resumen-reserva">
       <div>
-        <dt>Alojamiento</dt>
+        <dt>Reservaste</dt>
         <dd>{{ reserva.propiedad.titulo }}</dd>
       </div>
       <div>
@@ -43,17 +43,25 @@
         </dd>
       </div>
       <div>
-        <dt>Entrada</dt>
+        <dt>{{ textos().entrada }}</dt>
         <dd>{{ fecha(reserva.entrada) }}</dd>
       </div>
-      <div>
-        <dt>Salida</dt>
-        <dd>{{ fecha(reserva.salida) }}</dd>
-      </div>
+      @if (!esExperiencia()) {
+        <div>
+          <dt>{{ textos().salida }}</dt>
+          <dd>{{ fecha(reserva.salida) }}</dd>
+        </div>
+      }
       @if (reserva.horaLlegada) {
         <div>
-          <dt>Hora de llegada</dt>
+          <dt>Hora</dt>
           <dd>{{ reserva.horaLlegada }}</dd>
+        </div>
+      }
+      @if (reserva.personas; as n) {
+        <div>
+          <dt>Personas</dt>
+          <dd>{{ n }}</dd>
         </div>
       }
       @if (reserva.total; as total) {
@@ -68,12 +76,18 @@
       <a routerLink="/mis-reservas" class="boton boton--dorado">Ver mis reservas</a>
       <a routerLink="/" class="boton boton--claro">Volver al inicio</a>
     </div>
+
+    <app-completa-viaje
+      class="mas"
+      [propiedadId]="reserva.propiedad.id"
+      [viaje]="{ entrada: reserva.entrada, salida: reserva.salida, personas: reserva.personas }"
+    />
   </section>
 } @else if (propiedad(); as p) {
   <header class="encabezado">
     <div class="contenedor">
       <h1>Confirma tu reserva</h1>
-      <p>Revisa los datos y elige las fechas de tu estadía.</p>
+      <p>Revisa los datos y elige {{ esExperiencia() ? 'el día' : 'tus fechas' }}.</p>
     </div>
   </header>
 
@@ -81,7 +95,7 @@
     <!-- Resumen de la propiedad ------------------------------------------ -->
     <aside class="tarjeta-propiedad">
       @if (p.imagenes.length) {
-        <img [src]="p.imagenes[0].url" [alt]="p.titulo" class="tarjeta-propiedad__imagen" />
+        <img [src]="p.imagenes[0].url | foto: 720" [alt]="p.titulo" class="tarjeta-propiedad__imagen" />
       }
       <div class="tarjeta-propiedad__datos">
         <span class="tarjeta-propiedad__categoria">{{ p.categoria.titulo }}</span>
@@ -99,39 +113,34 @@
           </svg>
           {{ p.municipio.nombre }}, {{ p.municipio.departamento }}
         </p>
-        <p class="tarjeta-propiedad__extra">
-          {{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }} ·
-          {{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}
-        </p>
+        <p class="tarjeta-propiedad__extra">{{ datos() }}</p>
         @if (p.precioPorNoche; as precio) {
           <p class="tarjeta-propiedad__extra">
-            <strong>{{ precio | pesos }}</strong> por noche
+            <strong>{{ precio | pesos }}</strong> {{ textos().por }}
           </p>
         }
         <a [routerLink]="['/propiedades', p.id]" class="tarjeta-propiedad__enlace">
-          Ver el alojamiento
+          Volver a la ficha
         </a>
       </div>
     </aside>
 
     <!-- Formulario -------------------------------------------------------- -->
     <form class="formulario" (submit)="enviar($event)" novalidate>
-      <h2>Tus fechas</h2>
+      <h2>{{ esExperiencia() ? '¿Qué día vas?' : 'Tus fechas' }}</h2>
 
-      @if (ocupados().length) {
-        <div class="aviso-ocupados">
-          <strong>Fechas ya reservadas</strong>
-          <ul>
-            @for (r of ocupados(); track r.entrada + r.salida) {
-              <li>{{ rangoLegible(r) }}</li>
-            }
-          </ul>
-        </div>
-      }
+      <app-calendario
+        [tipo]="p.tipo"
+        [ocupados]="ocupados()"
+        [entrada]="entrada()"
+        [salida]="salida()"
+        (cambio)="elegirFechas($event)"
+      />
 
+      <!-- Las fechas también se pueden escribir: quien ya las sabe no recorre meses. -->
       <div class="campos">
         <label class="campo">
-          <span>Fecha de entrada</span>
+          <span>{{ esExperiencia() ? 'Fecha' : 'Fecha de ' + textos().entrada.toLowerCase() }}</span>
           <input
             type="date"
             name="entrada"
@@ -143,58 +152,64 @@
           />
         </label>
 
-        <label class="campo">
-          <span>Fecha de salida</span>
-          <input
-            type="date"
-            name="salida"
-            [value]="salida()"
-            [min]="minSalida()"
-            [max]="maxSalida()"
-            (change)="cambiarSalida($any($event.target).value)"
-            required
-          />
-        </label>
+        @if (!esExperiencia()) {
+          <label class="campo">
+            <span>Fecha de {{ textos().salida.toLowerCase() }}</span>
+            <input
+              type="date"
+              name="salida"
+              [value]="salida()"
+              [min]="minSalida()"
+              [max]="maxSalida()"
+              (change)="cambiarSalida($any($event.target).value)"
+              required
+            />
+          </label>
+        }
 
         <label class="campo">
-          <span>Hora de llegada <em>(opcional)</em></span>
-          <select name="horaLlegada" [value]="horaLlegada()" (change)="cambiarHora($any($event.target).value)">
-            <option value="">Sin definir</option>
-            @for (h of horas; track h) {
-              <option [value]="h">{{ h }}</option>
+          <span>
+            {{ esExperiencia() ? 'Hora' : 'Hora de ' + (p.tipo === 'VEHICULO' ? 'recogida' : 'llegada') }}
+            <em>(opcional)</em>
+          </span>
+          <select #hora name="horaLlegada" (change)="cambiarHora(hora.value)">
+            <option value="" [selected]="!horaLlegada()">Sin definir</option>
+            @for (h of horas(); track h) {
+              <option [value]="h" [selected]="h === horaLlegada()">{{ h }}</option>
             }
           </select>
         </label>
+
+        @if (p.capacidad) {
+          <label class="campo">
+            <span>Personas</span>
+            <select #cuantas name="personas" (change)="personas.set(+cuantas.value)">
+              @for (n of opcionesPersonas(); track n) {
+                <option [value]="n" [selected]="n === personas()">
+                  {{ n }} {{ n === 1 ? 'persona' : 'personas' }}
+                </option>
+              }
+            </select>
+          </label>
+        }
       </div>
 
-      @if (noches() > 0 && !solapa()) {
-        <p class="noches">
-          {{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }} —
-          del {{ fecha(entrada()) }} al {{ fecha(salida()) }}
-        </p>
-        @if (p.precioPorNoche; as precio) {
-          <div class="total">
-            <p>
-              <span>{{ precio | pesos }} × {{ noches() }} {{ noches() === 1 ? 'noche' : 'noches' }}</span>
-              <strong>Total {{ precio * noches() | pesos }}</strong>
-            </p>
-            <small>Es un precio de ejemplo: aquí no se cobra nada.</small>
-          </div>
-        }
+      @if (cuenta(); as c) {
+        <div class="total">
+          <p>
+            <span>{{ c.precio | pesos }} × {{ c.cantidad }}</span>
+            <strong>Total {{ c.total | pesos }}</strong>
+          </p>
+          <small>Es un precio de ejemplo: aquí no se cobra nada.</small>
+        </div>
       }
 
       @if (errorFechas(); as e) {
-        <p class="error">{{ e }}</p>
-      }
-
-      @if (solapa()) {
-        <p class="error">
-          Esas fechas se cruzan con una reserva existente. Elige otro rango.
-        </p>
+        <p class="error" role="alert">{{ e }}</p>
       }
 
       @if (errorEnvio(); as e) {
-        <p class="error error--servidor">{{ e }}</p>
+        <p class="error error--servidor" role="alert">{{ e }}</p>
       }
 
       <button

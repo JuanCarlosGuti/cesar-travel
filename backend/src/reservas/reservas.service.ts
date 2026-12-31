@@ -10,6 +10,8 @@ import { LessThanOrEqual, MoreThan, Repository } from 'typeorm';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { diasEntre, hoyEnColombia } from '../comun/fechas';
 import { UsuarioAutenticado } from '../comun/jwt.guard';
+import { Propiedad } from '../propiedades/entidades/propiedad.entity';
+import { TEXTOS } from '../propiedades/ofertas';
 import { PropiedadesService } from '../propiedades/propiedades.service';
 import { ReservaDto } from './dto/reserva.dto';
 import { Reserva } from './entidades/reserva.entity';
@@ -52,15 +54,21 @@ export class ReservasService {
         'Solo se puede reservar con hasta un año de anticipación',
       );
     }
-    if (diasEntre(datos.entrada, datos.salida) > MAX_NOCHES) {
-      throw new BadRequestException(
-        `La estadía máxima es de ${MAX_NOCHES} noches`,
-      );
-    }
-
     const propiedad = await this.propiedades.buscarPorId(datos.propiedadId);
+    const textos = TEXTOS[propiedad.tipo];
+    const esExperiencia = propiedad.tipo === 'EXPERIENCIA';
+    const maximo = esExperiencia ? 1 : MAX_NOCHES;
+    if (diasEntre(datos.entrada, datos.salida) > maximo) {
+      throw new BadRequestException(textos.reserva);
+    }
     if (propiedad.duenio?.id === huesped.id) {
-      throw new ForbiddenException('No puedes reservar tu propio alojamiento');
+      throw new ForbiddenException(`No puedes reservar ${textos.tu}`);
+    }
+    const { capacidad } = propiedad;
+    if (datos.personas && capacidad && datos.personas > capacidad) {
+      throw new BadRequestException(
+        `${textos.este[0].toUpperCase()}${textos.este.slice(1)} recibe hasta ${capacidad} ${capacidad === 1 ? 'persona' : 'personas'}`,
+      );
     }
 
     const futuras = await this.reservas.count({
@@ -72,7 +80,7 @@ export class ReservasService {
     });
     if (futuras >= MAX_FUTURAS_POR_PROPIEDAD) {
       throw new ConflictException(
-        `Ya tienes ${futuras} reservas por venir en este alojamiento. Cancela una para hacer otra.`,
+        `Ya tienes ${futuras} reservas por venir en ${textos.este}. Cancela una para hacer otra.`,
       );
     }
 
@@ -80,9 +88,13 @@ export class ReservasService {
     // fechas podrían pasar esta validación antes de que cualquiera confirme); cubre el
     // caso común. Un lock o una restricción de exclusión en base queda para cuando el
     // volumen de reservas concurrentes lo justifique.
-    if (await this.haySolapamiento(propiedad.id, datos.entrada, datos.salida)) {
+    if (esExperiencia) {
+      await this.exigirCupo(propiedad, datos.entrada, datos.personas ?? 1);
+    } else if (
+      await this.haySolapamiento(propiedad.id, datos.entrada, datos.salida)
+    ) {
       throw new ConflictException(
-        'Esas fechas ya están reservadas para este alojamiento',
+        `Esas fechas ya están reservadas para ${textos.este}`,
       );
     }
 
@@ -93,6 +105,8 @@ export class ReservasService {
         entrada: datos.entrada,
         salida: datos.salida,
         horaLlegada: datos.horaLlegada ?? null,
+        // En una experiencia el precio es por persona: siempre tiene que haber un número.
+        personas: datos.personas ?? (esExperiencia ? 1 : null),
         precioPorNoche: propiedad.precioPorNoche ?? null,
       }),
     );
@@ -114,7 +128,7 @@ export class ReservasService {
     const esDuenio = propiedad.duenio?.id === solicitante.id;
     if (!esDuenio && solicitante.rol !== 'ADMIN') {
       throw new ForbiddenException(
-        'Solo el anfitrión puede ver quién reservó este alojamiento',
+        `Solo el anfitrión puede ver quién reservó ${TEXTOS[propiedad.tipo].este}`,
       );
     }
     return this.reservas.find({
@@ -123,18 +137,36 @@ export class ReservasService {
     });
   }
 
-  /** Fechas ocupadas de un inmueble, sin identidad — público, para el calendario. */
+  /**
+   * Fechas ocupadas, sin identidad — público, para el calendario. Una experiencia la
+   * comparten varios grupos: un día se cierra cuando se llenan los cupos.
+   */
   async disponibilidad(
     propiedadId: number,
   ): Promise<{ entrada: string; salida: string }[]> {
+    const propiedad = await this.propiedades.buscarPorId(propiedadId);
     const reservas = await this.reservas.find({
       where: { propiedad: { id: propiedadId } },
       order: { entrada: 'ASC' },
     });
-    return reservas.map(({ entrada, salida }) => ({ entrada, salida }));
+    if (propiedad.tipo !== 'EXPERIENCIA') {
+      return reservas.map(({ entrada, salida }) => ({ entrada, salida }));
+    }
+    const { capacidad } = propiedad;
+    const porDia = new Map<string, { salida: string; van: number }>();
+    for (const { entrada, salida, personas } of reservas) {
+      const van = (porDia.get(entrada)?.van ?? 0) + (personas ?? 1);
+      porDia.set(entrada, { salida, van });
+    }
+    return [...porDia]
+      .filter(([, { van }]) => capacidad !== null && van >= capacidad)
+      .map(([entrada, { salida }]) => ({ entrada, salida }));
   }
 
-  /** Ids de inmuebles con alguna reserva solapada en el rango — para el buscador. */
+  /**
+   * Ids que no sirven en el rango — para el buscador. Un alojamiento o un vehículo, si tiene
+   * alguna reserva que se cruce; una experiencia, solo si no le queda ni un día con cupo.
+   */
   async ocupadasEntre(entrada: string, salida: string): Promise<number[]> {
     if (salida <= entrada) {
       throw new BadRequestException(
@@ -143,13 +175,37 @@ export class ReservasService {
     }
     const filas = await this.reservas
       .createQueryBuilder('reserva')
-      .select('DISTINCT reserva.propiedadId', 'id')
+      .innerJoin('reserva.propiedad', 'propiedad')
+      .select('DISTINCT propiedad.id', 'id')
       .where('reserva.entrada < :salida AND reserva.salida > :entrada', {
         entrada,
         salida,
       })
+      .andWhere("propiedad.tipo <> 'EXPERIENCIA'")
       .getRawMany<{ id: number }>();
-    return filas.map((fila) => Number(fila.id));
+    const diasLlenos = await this.reservas
+      .createQueryBuilder('reserva')
+      .innerJoin('reserva.propiedad', 'propiedad')
+      .select('propiedad.id', 'id')
+      .where('reserva.entrada < :salida AND reserva.salida > :entrada', {
+        entrada,
+        salida,
+      })
+      .andWhere("propiedad.tipo = 'EXPERIENCIA'")
+      .groupBy('propiedad.id')
+      .addGroupBy('propiedad.capacidad')
+      .addGroupBy('reserva.entrada')
+      .having('SUM(COALESCE(reserva.personas, 1)) >= propiedad.capacidad')
+      .getRawMany<{ id: number }>();
+    const llenos = new Map<number, number>();
+    for (const { id } of diasLlenos) {
+      llenos.set(Number(id), (llenos.get(Number(id)) ?? 0) + 1);
+    }
+    const dias = diasEntre(entrada, salida);
+    return [
+      ...filas.map((fila) => Number(fila.id)),
+      ...[...llenos].filter(([, n]) => n >= dias).map(([id]) => id),
+    ];
   }
 
   async cancelar(id: number, solicitante: UsuarioAutenticado): Promise<void> {
@@ -185,6 +241,30 @@ export class ReservasService {
         salida: LessThanOrEqual(hoy),
       },
     });
+  }
+
+  /** Varios grupos comparten el día hasta llenar los cupos. */
+  private async exigirCupo(
+    { id, capacidad }: Propiedad,
+    dia: string,
+    personas: number,
+  ): Promise<void> {
+    if (capacidad === null) {
+      return;
+    }
+    const delDia = await this.reservas.findBy({
+      propiedad: { id },
+      entrada: dia,
+    });
+    const quedan =
+      capacidad - delDia.reduce((suma, r) => suma + (r.personas ?? 1), 0);
+    if (personas > quedan) {
+      throw new ConflictException(
+        quedan > 0
+          ? `Ese día solo quedan ${quedan} ${quedan === 1 ? 'cupo' : 'cupos'}`
+          : 'Ese día ya no quedan cupos',
+      );
+    }
   }
 
   private async haySolapamiento(

@@ -49,6 +49,13 @@ export class Usuario {
   @Column({ type: Date, nullable: true })
   pruebaVence: Date | null;
 
+  /** Lo que cuenta de sí quien ofrece algo; se ve en su página pública. */
+  @Column({ type: 'varchar', length: 600, nullable: true })
+  presentacion: string | null;
+
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  idiomas: string | null;
+
   get nombreCompleto(): string {
     return `${this.nombre} ${this.apellido}`.trim();
   }

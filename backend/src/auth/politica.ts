@@ -4,4 +4,4 @@
  * qué texto autorizó cada titular (Ley 1581, art. 9). Si la política cambia, se sube
  * esta fecha y se actualiza la del texto.
  */
-export const POLITICA_VERSION = '2026-10-05';
+export const POLITICA_VERSION = '2026-12-31';

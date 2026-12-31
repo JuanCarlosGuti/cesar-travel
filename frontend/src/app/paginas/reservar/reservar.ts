@@ -9,54 +9,22 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CalendarioComponent, Estadia } from '../../comun/calendario/calendario';
+import {
+  MAX_ANTICIPACION_DIAS,
+  MAX_NOCHES,
+  problemaDeEstadia,
+} from '../../comun/calendario/reglas';
+import { CompletaViajeComponent } from '../../comun/completa-viaje/completa-viaje';
+import { OFERTAS, cuantos, datosDe, totalDe } from '../../nucleo/ofertas';
 import { AnaliticaService } from '../../nucleo/analitica';
 import { ApiService } from '../../nucleo/api';
+import { diasEntre, esFecha, fechaLarga, hoyEnColombia, sumarDias } from '../../nucleo/fechas';
+import { enteroPositivo } from '../../nucleo/filtros';
+import { FotoPipe } from '../../nucleo/foto';
 import { SesionService } from '../../nucleo/sesion';
 import { PesosPipe } from '../../nucleo/precio';
 import { PropiedadDetalle, RangoOcupado, Reserva } from '../../nucleo/modelos';
-
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-function partes(iso: string): { d: number; m: number; a: number } {
-  const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return { d, m, a };
-}
-
-function fechaLarga(iso: string): string {
-  const { d, m, a } = partes(iso);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-
-/** `yyyy-MM-dd` en hora local (toISOString daría UTC y puede adelantar un día). */
-function aIso(fecha: Date): string {
-  const mes = `${fecha.getMonth() + 1}`.padStart(2, '0');
-  const dia = `${fecha.getDate()}`.padStart(2, '0');
-  return `${fecha.getFullYear()}-${mes}-${dia}`;
-}
-
-function sumarDias(iso: string, dias: number): string {
-  const fecha = new Date(`${iso}T00:00:00`);
-  fecha.setDate(fecha.getDate() + dias);
-  return aIso(fecha);
-}
-
-// Los mismos topes que valida el backend (reservas.service.ts): el calendario no
-// ofrece fechas que después se rechazarían.
-const MAX_ANTICIPACION_DIAS = 365;
-const MAX_NOCHES = 30;
 
 /** El backend (NestJS) manda `message` como texto o como lista de textos. */
 function mensajeDelServidor(err: HttpErrorResponse): string | null {
@@ -67,7 +35,7 @@ function mensajeDelServidor(err: HttpErrorResponse): string | null {
 @Component({
   selector: 'app-reservar',
   standalone: true,
-  imports: [RouterLink, PesosPipe],
+  imports: [RouterLink, CalendarioComponent, CompletaViajeComponent, FotoPipe, PesosPipe],
   templateUrl: './reservar.html',
   styleUrl: './reservar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,19 +56,50 @@ export class ReservarComponent {
   readonly entrada = signal('');
   readonly salida = signal('');
   readonly horaLlegada = signal('');
+  readonly personas = signal(1);
 
   readonly enviando = signal(false);
   readonly errorEnvio = signal<string | null>(null);
   readonly confirmada = signal<Reserva | null>(null);
 
-  readonly hoy = aIso(new Date());
+  readonly hoy = hoyEnColombia();
   readonly maxEntrada = sumarDias(this.hoy, MAX_ANTICIPACION_DIAS);
 
-  /** Franjas de llegada ofrecidas al huésped. */
-  readonly horas = Array.from({ length: 14 }, (_, i) => {
-    const desde = `${`${i + 8}`.padStart(2, '0')}:00`;
-    const hasta = `${`${i + 9}`.padStart(2, '0')}:00`;
-    return `${desde} - ${hasta}`;
+  protected readonly textos = computed(() => OFERTAS[this.propiedad()?.tipo ?? 'ALOJAMIENTO']);
+  protected readonly datos = computed(() => {
+    const p = this.propiedad();
+    return p ? datosDe(p).join(' · ') : '';
+  });
+  protected readonly esExperiencia = computed(() => this.propiedad()?.tipo === 'EXPERIENCIA');
+
+  /** Las horas en que sale la experiencia, o las franjas de llegada en lo demás. */
+  readonly horas = computed(() => {
+    const horarios = this.propiedad()?.detalles?.horarios;
+    if (horarios) {
+      return horarios
+        .split(',')
+        .map((hora) => hora.trim())
+        .filter(Boolean);
+    }
+    return Array.from({ length: 14 }, (_, i) => {
+      const desde = `${`${i + 8}`.padStart(2, '0')}:00`;
+      const hasta = `${`${i + 9}`.padStart(2, '0')}:00`;
+      return `${desde} - ${hasta}`;
+    });
+  });
+
+  /** "$95.000 × 2 personas" y su total. */
+  protected readonly cuenta = computed(() => {
+    const p = this.propiedad();
+    if (!p?.precioPorNoche || !this.noches() || this.errorFechas()) {
+      return null;
+    }
+    const cantidad = this.esExperiencia() ? this.personas() : this.noches();
+    return {
+      precio: p.precioPorNoche,
+      cantidad: cuantos(cantidad, this.textos().unidad),
+      total: totalDe(p.tipo, p.precioPorNoche, this.noches(), this.personas()),
+    };
   });
 
   /** La salida nunca puede ser anterior o igual a la entrada. */
@@ -117,37 +116,22 @@ export class ReservarComponent {
   readonly noches = computed(() => {
     const e = this.entrada();
     const s = this.salida();
-    if (!e || !s || s <= e) {
-      return 0;
-    }
-    const ms = new Date(`${s}T00:00:00`).getTime() - new Date(`${e}T00:00:00`).getTime();
-    return Math.round(ms / 86_400_000);
+    return e && s && s > e ? diasEntre(e, s) : 0;
   });
 
-  /** Aviso temprano en el cliente; la verdad la tiene el backend (409). */
-  readonly solapa = computed(() => {
-    const e = this.entrada();
-    const s = this.salida();
-    if (!e || !s || s <= e) {
-      return false;
-    }
-    return this.ocupados().some((r) => e < r.salida && s > r.entrada);
-  });
-
+  /** Aviso temprano en el cliente; la verdad la tiene el backend (400 y 409). */
   readonly errorFechas = computed(() => {
     const e = this.entrada();
     const s = this.salida();
-    if (!e || !s) {
-      return null;
-    }
-    if (s <= e) {
-      return 'La fecha de salida debe ser posterior a la de entrada.';
-    }
-    return null;
+    return e && s ? problemaDeEstadia(e, s, this.hoy, this.ocupados(), this.propiedad()?.tipo) : null;
   });
 
   readonly formularioValido = computed(
-    () => !!this.entrada() && !!this.salida() && !this.errorFechas() && !this.solapa(),
+    () => !!this.entrada() && !!this.salida() && !this.errorFechas(),
+  );
+
+  readonly opcionesPersonas = computed(() =>
+    Array.from({ length: this.propiedad()?.capacidad ?? 0 }, (_, i) => i + 1),
   );
 
   constructor() {
@@ -157,7 +141,7 @@ export class ReservarComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.errorCarga.set('El alojamiento que buscas no existe.');
+        this.errorCarga.set('Lo que buscas no existe.');
       }
     });
   }
@@ -176,11 +160,12 @@ export class ReservarComponent {
             return;
           }
           this.propiedad.set(p);
+          this.tomarBusqueda(p);
           this.cargando.set(false);
         },
         error: () => {
           this.cargando.set(false);
-          this.errorCarga.set('No pudimos cargar este alojamiento.');
+          this.errorCarga.set('No pudimos cargar esta página.');
         },
       });
 
@@ -190,10 +175,35 @@ export class ReservarComponent {
       .subscribe({ next: (r) => this.ocupados.set(r), error: () => this.ocupados.set([]) });
   }
 
+  /** Lo que ya se eligió en la búsqueda o en la ficha viene en la URL. */
+  private tomarBusqueda(p: PropiedadDetalle): void {
+    const parametros = this.ruta.snapshot.queryParamMap;
+    const entrada = parametros.get('entrada');
+    const salida = parametros.get('salida');
+    this.entrada.set(esFecha(entrada) ? entrada : '');
+    this.salida.set(esFecha(salida) ? salida : '');
+    if (p.tipo === 'EXPERIENCIA') {
+      this.salida.set(this.entrada() && sumarDias(this.entrada(), 1));
+      // Con una sola salida al día no hay nada que elegir.
+      this.horaLlegada.set(this.horas().length === 1 ? this.horas()[0] : '');
+    }
+    const personas = enteroPositivo(parametros.get('personas')) ?? 1;
+    this.personas.set(Math.min(personas, p.capacidad ?? 1));
+  }
+
   // Formulario -------------------------------------------------------------
+
+  elegirFechas({ entrada, salida }: Estadia): void {
+    this.entrada.set(entrada);
+    this.salida.set(salida);
+    this.errorEnvio.set(null);
+  }
 
   cambiarEntrada(valor: string): void {
     this.entrada.set(valor);
+    if (this.esExperiencia()) {
+      this.salida.set(valor && sumarDias(valor, 1));
+    }
     // Si la salida quedó inválida al mover la entrada, se limpia.
     if (this.salida() && this.salida() <= valor) {
       this.salida.set('');
@@ -226,6 +236,7 @@ export class ReservarComponent {
         entrada: this.entrada(),
         salida: this.salida(),
         ...(this.horaLlegada() ? { horaLlegada: this.horaLlegada() } : {}),
+        ...(p.capacidad ? { personas: this.personas() } : {}),
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -234,7 +245,7 @@ export class ReservarComponent {
           this.confirmada.set(reserva);
           // En celular el botón queda abajo: sin subir, "Reserva registrada" no se veía.
           window.scrollTo(0, 0);
-          this.analitica.evento('reserva_demo', { municipio: reserva.propiedad.municipio.nombre });
+          this.analitica.evento('reserva_demo', { tipo: this.textos().plural, municipio: reserva.propiedad.municipio.nombre });
         },
         error: (err: HttpErrorResponse) => {
           this.enviando.set(false);
@@ -248,19 +259,5 @@ export class ReservarComponent {
 
   // Formato ----------------------------------------------------------------
 
-  rangoLegible(rango: RangoOcupado): string {
-    const e = partes(rango.entrada);
-    const s = partes(rango.salida);
-    if (e.a === s.a && e.m === s.m) {
-      return `Del ${e.d} al ${s.d} de ${MESES[e.m - 1]} de ${e.a}`;
-    }
-    if (e.a === s.a) {
-      return `Del ${e.d} de ${MESES[e.m - 1]} al ${s.d} de ${MESES[s.m - 1]} de ${e.a}`;
-    }
-    return `Del ${fechaLarga(rango.entrada)} al ${fechaLarga(rango.salida)}`;
-  }
-
-  fecha(iso: string): string {
-    return fechaLarga(iso);
-  }
+  protected readonly fecha = fechaLarga;
 }

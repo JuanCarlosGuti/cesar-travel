@@ -21,25 +21,51 @@ import { JwtGuard, JwtOpcionalGuard } from '../comun/jwt.guard';
 import type { UsuarioAutenticado } from '../comun/jwt.guard';
 import { UsuarioActual } from '../comun/usuario-actual.decorator';
 import { aDetalle, aResumen, PropiedadDto } from './dto/propiedad.dto';
+import { esTipoOferta } from './ofertas';
 import {
   PropiedadesService,
   TAMANIO_MAXIMO_BYTES,
 } from './propiedades.service';
+
+function enteroPositivo(valor?: string): number | undefined {
+  const numero = Number(valor);
+  // El tope es el de una columna int: más arriba, Postgres responde con un error.
+  return Number.isInteger(numero) && numero > 0 && numero <= 2_147_483_647
+    ? numero
+    : undefined;
+}
 
 @ApiTags('propiedades')
 @Controller('api')
 export class PropiedadesController {
   constructor(private readonly propiedades: PropiedadesService) {}
 
-  /** Catálogo público, con filtros opcionales por categoría y municipio. */
+  /**
+   * Catálogo público, con filtros opcionales. Un valor que no es un entero positivo se
+   * ignora en vez de responder 400: los filtros viajan en la URL y la gente la edita.
+   */
   @Get('propiedades')
   async buscar(
     @Query('categoriaId') categoriaId?: string,
     @Query('municipioId') municipioId?: string,
+    @Query('personas') personas?: string,
+    @Query('precioMax') precioMax?: string,
+    @Query('servicios') servicios?: string,
+    @Query('orden') orden?: string,
+    @Query('tipo') tipo?: string,
   ) {
     const encontradas = await this.propiedades.buscar({
-      categoriaId: categoriaId ? Number(categoriaId) : undefined,
-      municipioId: municipioId ? Number(municipioId) : undefined,
+      tipo: esTipoOferta(tipo) ? tipo : undefined,
+      categoriaId: enteroPositivo(categoriaId),
+      municipioId: enteroPositivo(municipioId),
+      personas: enteroPositivo(personas),
+      precioMax: enteroPositivo(precioMax),
+      servicios: String(servicios ?? '')
+        .split(',')
+        .map(enteroPositivo)
+        .filter((id) => id !== undefined),
+      orden:
+        orden === 'precio_asc' || orden === 'precio_desc' ? orden : undefined,
     });
     return encontradas.map(aResumen);
   }
@@ -51,6 +77,16 @@ export class PropiedadesController {
     @UsuarioActual() usuario?: UsuarioAutenticado,
   ) {
     return aDetalle(await this.propiedades.buscarVisible(id, usuario));
+  }
+
+  /** Vehículos, experiencias o alojamientos de la zona, para completar el viaje. */
+  @Get('propiedades/:id/cerca')
+  @UseGuards(JwtOpcionalGuard)
+  async cerca(
+    @Param('id', ParseIntPipe) id: number,
+    @UsuarioActual() usuario?: UsuarioAutenticado,
+  ) {
+    return (await this.propiedades.cercaDe(id, usuario)).map(aResumen);
   }
 
   /** Las propiedades publicadas por un usuario: solo el propio dueño (o un admin). */

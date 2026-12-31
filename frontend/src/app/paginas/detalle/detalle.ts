@@ -7,42 +7,34 @@ import { Location } from '@angular/common';
 import { ApiService } from '../../nucleo/api';
 import { SesionService } from '../../nucleo/sesion';
 import { Ocupante, PropiedadDetalle, RangoOcupado, Resena } from '../../nucleo/modelos';
+import { BarraReservaComponent } from '../../comun/barra-reserva/barra-reserva';
+import { CompletaViajeComponent } from '../../comun/completa-viaje/completa-viaje';
+import { QuienOfreceComponent } from '../../comun/quien-ofrece/quien-ofrece';
+import { OFERTAS, cuantos, datosDe } from '../../nucleo/ofertas';
+import { CalendarioComponent, Estadia } from '../../comun/calendario/calendario';
+import { problemaDeEstadia } from '../../comun/calendario/reglas';
 import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { AnaliticaService } from '../../nucleo/analitica';
+import { diasEntre, esFecha, fechaCorta, fechaLarga, hoyEnColombia, sumarDias } from '../../nucleo/fechas';
+import { enteroPositivo } from '../../nucleo/filtros';
+import { FotoPipe } from '../../nucleo/foto';
 import { MARCA } from '../../nucleo/titulo';
 import { PesosPipe } from '../../nucleo/precio';
 import { direccionSinMunicipio } from '../../nucleo/ubicacion';
 
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-
-/** Parte un ISO `yyyy-MM-dd` a mano: `new Date(iso)` lo interpreta en UTC y corre un día. */
-function partes(iso: string): { d: number; m: number; a: number } {
-  const [a, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return { d, m, a };
-}
-
-function fechaLarga(iso: string): string {
-  const { d, m, a } = partes(iso);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-
 @Component({
   selector: 'app-detalle',
   standalone: true,
-  imports: [RouterLink, EstrellasComponent, PesosPipe],
+  imports: [
+    RouterLink,
+    BarraReservaComponent,
+    CalendarioComponent,
+    CompletaViajeComponent,
+    QuienOfreceComponent,
+    EstrellasComponent,
+    FotoPipe,
+    PesosPipe,
+  ],
   templateUrl: './detalle.html',
   styleUrl: './detalle.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,6 +58,42 @@ export class DetalleComponent {
   readonly ocupantes = signal<Ocupante[]>([]);
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
+
+  /** Fechas elegidas en el calendario (o traídas de la búsqueda); pasan a la reserva. */
+  readonly entrada = signal('');
+  readonly salida = signal('');
+  readonly noches = computed(() =>
+    this.entrada() && this.salida() ? diasEntre(this.entrada(), this.salida()) : 0,
+  );
+
+  protected readonly textos = computed(() => OFERTAS[this.propiedad()?.tipo ?? 'ALOJAMIENTO']);
+  protected readonly datos = computed(() => {
+    const p = this.propiedad();
+    return p ? datosDe(p) : [];
+  });
+
+  /** Con fechas elegidas, el total; en una experiencia el precio es por persona. */
+  protected readonly precio = computed(() => {
+    const p = this.propiedad();
+    const n = this.noches();
+    if (!p?.precioPorNoche || p.tipo === 'EXPERIENCIA' || !n) {
+      return { valor: p?.precioPorNoche ?? null, detalle: this.textos().por };
+    }
+    return {
+      valor: p.precioPorNoche * n,
+      detalle: `por ${cuantos(n, this.textos().unidad)}`,
+    };
+  });
+
+  /** Fechas y personas para lo que se reserve además de esto. */
+  protected readonly viaje = computed(() => ({
+    entrada: this.entrada() || null,
+    salida: this.salida() || null,
+    personas: enteroPositivo(this.ruta.snapshot.queryParamMap.get('personas')),
+  }));
+
+  /** Las fechas de la URL se revisan cuando ya se sabe qué es y qué días están tomados. */
+  private disponibilidadLista = false;
 
   readonly copiado = signal(false);
   readonly abriendoChat = signal(false);
@@ -133,7 +161,7 @@ export class DetalleComponent {
         this.cargar(id);
       } else {
         this.cargando.set(false);
-        this.error.set('El alojamiento que buscas no existe.');
+        this.error.set('Lo que buscas no existe.');
       }
     });
   }
@@ -142,6 +170,8 @@ export class DetalleComponent {
     this.cargando.set(true);
     this.error.set(null);
     this.ocupantes.set([]);
+    this.propiedad.set(null);
+    this.disponibilidadLista = false;
 
     this.api
       .propiedad(id)
@@ -151,22 +181,31 @@ export class DetalleComponent {
           this.propiedad.set(p);
           this.titulo.setTitle(`${p.titulo} · ${MARCA}`);
           this.analitica.evento('ver_ficha', {
+            tipo: this.textos().plural,
             categoria: p.categoria.titulo,
             municipio: p.municipio.nombre,
           });
           this.cargando.set(false);
+          this.tomarFechasDeLaUrl();
           this.cargarOcupantesSiEsDuenio(p);
         },
         error: () => {
           this.cargando.set(false);
-          this.error.set('No pudimos cargar este alojamiento. Intenta de nuevo en un momento.');
+          this.error.set('No pudimos cargar esta página. Intenta de nuevo en un momento.');
         },
       });
 
     this.api
       .disponibilidad(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (r) => this.ocupados.set(r), error: () => this.ocupados.set([]) });
+      .subscribe({
+        next: (r) => {
+          this.ocupados.set(r);
+          this.disponibilidadLista = true;
+          this.tomarFechasDeLaUrl();
+        },
+        error: () => this.ocupados.set([]),
+      });
 
     this.api
       .resenasDe(id)
@@ -186,6 +225,26 @@ export class DetalleComponent {
           this.cantidadResenas.set(0);
         },
       });
+  }
+
+  /** Las de la búsqueda, si sirven aquí: un enlace viejo puede traer fechas ya tomadas. */
+  private tomarFechasDeLaUrl(): void {
+    const p = this.propiedad();
+    if (!p || !this.disponibilidadLista) {
+      return;
+    }
+    const parametros = this.ruta.snapshot.queryParamMap;
+    const entrada = parametros.get('entrada');
+    // De un viaje de varios días, una experiencia toma el primero.
+    const salida =
+      p.tipo === 'EXPERIENCIA' && esFecha(entrada)
+        ? sumarDias(entrada, 1)
+        : parametros.get('salida');
+    const sirven =
+      esFecha(entrada) &&
+      esFecha(salida) &&
+      !problemaDeEstadia(entrada, salida, hoyEnColombia(), this.ocupados(), p.tipo);
+    this.elegirFechas(sirven ? { entrada, salida } : { entrada: '', salida: '' });
   }
 
   /** Los ocupantes son privados: si la API responde 403 la sección simplemente no aparece. */
@@ -276,10 +335,17 @@ export class DetalleComponent {
     this.errorMensaje.set(null);
   }
 
+  elegirFechas({ entrada, salida }: Estadia): void {
+    this.entrada.set(entrada);
+    this.salida.set(salida);
+  }
+
   reservar(): void {
     const p = this.propiedad();
     if (p) {
-      this.router.navigate(['/propiedades', p.id, 'reservar']);
+      this.router.navigate(['/propiedades', p.id, 'reservar'], {
+        queryParams: this.viaje(),
+      });
     }
   }
 
@@ -335,27 +401,8 @@ export class DetalleComponent {
 
   // Formato ----------------------------------------------------------------
 
-  /** "Ocupado del 10 al 15 de septiembre de 2026", evitando repetir mes/año. */
-  rangoLegible(rango: RangoOcupado): string {
-    const e = partes(rango.entrada);
-    const s = partes(rango.salida);
-    if (e.a === s.a && e.m === s.m) {
-      return `Ocupado del ${e.d} al ${s.d} de ${MESES[e.m - 1]} de ${e.a}`;
-    }
-    if (e.a === s.a) {
-      return `Ocupado del ${e.d} de ${MESES[e.m - 1]} al ${s.d} de ${MESES[s.m - 1]} de ${e.a}`;
-    }
-    return `Ocupado del ${fechaLarga(rango.entrada)} al ${fechaLarga(rango.salida)}`;
-  }
-
-  fecha(iso: string): string {
-    return fechaLarga(iso);
-  }
-
-  fechaCorta(iso: string): string {
-    const { d, m } = partes(iso);
-    return `${d} de ${MESES[m - 1]}`;
-  }
+  protected readonly fecha = fechaLarga;
+  protected readonly fechaCorta = fechaCorta;
 
   promedioTexto(): string {
     return this.promedio().toFixed(1).replace('.', ',');

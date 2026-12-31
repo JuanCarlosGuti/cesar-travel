@@ -1,0 +1,98 @@
+<div class="calendario">
+  <div class="navegacion">
+    <button
+      type="button"
+      class="flecha"
+      aria-label="Mes anterior"
+      [disabled]="!hayAnterior()"
+      (click)="cambiarMes(-1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 19l-7-7 7-7" /></svg>
+    </button>
+    <button
+      type="button"
+      class="flecha"
+      aria-label="Mes siguiente"
+      [disabled]="!haySiguiente()"
+      (click)="cambiarMes(1)"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  </div>
+
+  <div class="meses">
+    @for (mes of meses(); track mes.clave) {
+      <div class="mes">
+        <h3 class="titulo" [id]="id + '-' + mes.clave" aria-live="polite">{{ mes.titulo }}</h3>
+        <table role="grid" [attr.aria-labelledby]="id + '-' + mes.clave">
+          <thead>
+            <tr>
+              @for (nombre of diasSemana; track nombre) {
+                <th scope="col">
+                  <span aria-hidden="true">{{ nombre.charAt(0) }}</span>
+                  <span class="solo-lector">{{ nombre }}</span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (semana of mes.semanas; track $index) {
+              <tr>
+                @for (dia of semana; track $index) {
+                  @if (dia) {
+                    <td
+                      role="gridcell"
+                      [attr.aria-selected]="seleccionable() ? dia.punta || dia.enEstadia : null"
+                    >
+                      <button
+                        type="button"
+                        class="dia"
+                        [class]="dia.estado"
+                        [class.elegible]="dia.elegible"
+                        [class.punta]="dia.punta"
+                        [class.en-estadia]="dia.enEstadia"
+                        [attr.data-dia]="dia.iso"
+                        [attr.aria-label]="dia.etiqueta"
+                        [attr.aria-disabled]="dia.elegible ? null : 'true'"
+                        [attr.aria-current]="dia.iso === hoy ? 'date' : null"
+                        [tabindex]="dia.iso === diaConTab() ? 0 : -1"
+                        (click)="elegir(dia.iso)"
+                        (keydown)="mover($event, dia.iso)"
+                      >
+                        {{ dia.numero }}
+                      </button>
+                    </td>
+                  } @else {
+                    <td role="gridcell"></td>
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <ul class="leyenda" aria-hidden="true">
+    <li><span class="muestra"></span>Libre</li>
+    <li><span class="muestra ocupado"></span>{{ unDia() ? 'Sin cupos' : 'Ocupado' }}</li>
+    @if (seleccionable()) {
+      <li><span class="muestra punta"></span>{{ textos().tuyo }}</li>
+    }
+  </ul>
+
+  @if (seleccionable()) {
+    <div class="estado">
+      <p class="mensaje" role="status">
+        {{ mensaje() }}
+        @if (aviso(); as texto) {
+          <span class="aviso">{{ texto }}</span>
+        }
+      </p>
+      @if (entrada()) {
+        <button type="button" class="borrar" (click)="borrar()">{{ unDia() ? 'Borrar fecha' : 'Borrar fechas' }}</button>
+      }
+    </div>
+  }
+</div>

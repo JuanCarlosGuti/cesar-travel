@@ -1,7 +1,7 @@
 <section class="admin">
   <header class="encabezado">
     <h1>Administración</h1>
-    <p>Todo el sitio: alojamientos, reservas, usuarios y reseñas de cualquier persona.</p>
+    <p>Todo el sitio: publicaciones, reservas, usuarios y reseñas de cualquier persona.</p>
   </header>
 
   @if (error(); as mensaje) {
@@ -16,7 +16,7 @@
       <div><dt>Usuarios</dt><dd>{{ r.usuarios }}</dd></div>
       <div><dt>Administradores</dt><dd>{{ r.admins }}</dd></div>
       <div><dt>Bloqueados</dt><dd>{{ r.bloqueados }}</dd></div>
-      <div><dt>Alojamientos</dt><dd>{{ r.propiedades }}</dd></div>
+      <div><dt>Publicaciones</dt><dd>{{ r.propiedades }}</dd></div>
       <div><dt>Reservas por venir</dt><dd>{{ r.reservasPorVenir }} <small>de {{ r.reservas }}</small></dd></div>
       <div><dt>Reseñas</dt><dd>{{ r.resenas }}</dd></div>
     </dl>
@@ -45,14 +45,14 @@
         @case ('propiedades') {
           <table>
             <thead>
-              <tr><th>Alojamiento</th><th>Ubicación</th><th>Anfitrión</th><th>Reservas</th><th></th></tr>
+              <tr><th>Publicación</th><th>Ubicación</th><th>Anfitrión</th><th>Reservas</th><th></th></tr>
             </thead>
             <tbody>
               @for (p of propiedades(); track p.id) {
                 <tr>
                   <td>
                     <a [routerLink]="['/propiedades', p.id]">{{ p.titulo }}</a>
-                    <small class="secundario">{{ p.categoria.titulo }}</small>
+                    <small class="secundario">{{ ofertas[p.tipo].nombre }} · {{ p.categoria.titulo }}</small>
                   </td>
                   <td>{{ p.municipio.nombre }}, {{ p.municipio.departamento }}</td>
                   <td>
@@ -76,7 +76,7 @@
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5" class="vacio">No hay alojamientos publicados.</td></tr>
+                <tr><td colspan="5" class="vacio">No hay nada publicado.</td></tr>
               }
             </tbody>
           </table>
@@ -85,7 +85,7 @@
         @case ('reservas') {
           <table>
             <thead>
-              <tr><th>Alojamiento</th><th>Huésped</th><th>Fechas</th><th>Estado</th><th></th></tr>
+              <tr><th>Publicación</th><th>Huésped</th><th>Fechas</th><th>Estado</th><th></th></tr>
             </thead>
             <tbody>
               @for (r of reservas(); track r.id) {
@@ -119,7 +119,7 @@
         @case ('usuarios') {
           <table>
             <thead>
-              <tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Alojamientos</th><th>Reservas</th><th></th></tr>
+              <tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Publicaciones</th><th>Reservas</th><th></th></tr>
             </thead>
             <tbody>
               @for (u of usuarios(); track u.id) {
@@ -195,7 +195,7 @@
         @case ('resenas') {
           <table>
             <thead>
-              <tr><th>Alojamiento</th><th>Autor</th><th>Puntaje</th><th>Comentario</th><th></th></tr>
+              <tr><th>Publicación</th><th>Autor</th><th>Puntaje</th><th>Comentario</th><th></th></tr>
             </thead>
             <tbody>
               @for (r of resenas(); track r.id) {

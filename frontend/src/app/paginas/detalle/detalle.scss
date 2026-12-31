@@ -5,6 +5,11 @@
   background-color: $colorFondo;
   min-height: 60vh;
   padding-bottom: 48px;
+
+  // La barra de reservar cierra la página: con relleno debajo quedaría flotando.
+  @include breakpoint-down('medium') {
+    padding-bottom: 0;
+  }
 }
 
 .contenedor {
@@ -162,6 +167,7 @@
   &__datos {
     list-style: none;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin: 0 0 0 auto;
     padding: 0;
@@ -184,6 +190,11 @@
 }
 
 // Galería ------------------------------------------------------------------
+
+// Con dos fotos, la segunda llena su mitad.
+.galeria__celda:only-child {
+  grid-area: 1 / 1 / 3 / 3;
+}
 
 .galeria {
   display: grid;
@@ -400,28 +411,14 @@
   font-size: 1.3rem;
 }
 
-.disponibilidad {
-  &__intro {
-    color: rgba($Dark, 0.75);
-    margin: 0 0 14px;
-  }
+.nota {
+  color: rgba($Dark, 0.8);
+  margin: 18px 0 0;
 }
 
-.ocupados {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  li {
-    background: rgba($colorAccent, 0.09);
-    border-left: 4px solid $colorAccent;
-    border-radius: 0 8px 8px 0;
-    padding: 10px 16px;
-    color: $Dark;
-    font-size: 0.95rem;
+.solo-escritorio {
+  @include breakpoint-down('medium') {
+    display: none;
   }
 }
 
@@ -514,7 +511,7 @@
     font-family: $fontSerif;
     font-size: 3rem;
     line-height: 1;
-    color: $colorPpal;
+    color: $Dark;
     font-weight: 700;
   }
 

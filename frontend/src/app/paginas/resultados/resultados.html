@@ -2,10 +2,11 @@
   <div class="contenedor">
     <app-buscador
       [compacto]="true"
+      [tipoInicial]="tipo"
       [municipioInicial]="filtros().municipioId"
       [desdeInicial]="filtros().desde"
       [hastaInicial]="filtros().hasta"
-      [categoriaId]="filtros().categoriaId"
+      [personasInicial]="filtros().personas"
     />
   </div>
 </section>
@@ -19,34 +20,45 @@
           <span class="rango">— {{ rango() }}</span>
         }
       </h1>
-      @if (!cargando() && !error()) {
-        <p class="conteo">
-          {{ total() }} {{ total() === 1 ? 'alojamiento' : 'alojamientos' }}
-        </p>
-      }
+      <!-- Siempre en la página: así el lector de pantalla anuncia el número al filtrar. -->
+      <p class="conteo" role="status">
+        @if (!cargando() && !error()) {
+          {{ total() }} {{ total() === 1 ? textos.nombre : textos.plural }}
+        }
+      </p>
     </header>
 
+    <app-filtros
+      [tipo]="tipo"
+      [filtros]="filtros()"
+      [categorias]="categorias()"
+      [servicios]="servicios()"
+      (cambio)="filtrar($event)"
+    />
+
     @if (cargando()) {
-      <p class="aviso">Buscando alojamientos…</p>
+      <app-esqueleto-tarjetas />
     } @else if (error()) {
       <p class="aviso">
         No pudimos completar la búsqueda en este momento. Prueba de nuevo en un rato.
       </p>
     } @else if (!total()) {
       <div class="vacio">
-        <h2>No hay alojamientos disponibles con esos criterios</h2>
-        <p>
-          Prueba con otro destino, amplía el rango de fechas o mira todos los alojamientos
-          del catálogo.
-        </p>
+        <h2>No encontramos {{ textos.plural }} con esos criterios</h2>
+        <p>Prueba con otro destino, otras fechas o menos filtros.</p>
+        <button type="button" class="ver-todos" (click)="verTodos()">
+          Quitar todo y ver {{ textos.plural }}
+        </button>
       </div>
     } @else {
-      <div class="grilla">
+      <h2 class="solo-lector">Lista de {{ textos.plural }}</h2>
+      <div class="grilla" [class.actualizando]="actualizando()">
         @for (propiedad of visibles(); track propiedad.id) {
           <app-tarjeta-propiedad
             [propiedad]="propiedad"
             [promedio]="promedioDe(propiedad.id)"
             [cantidadResenas]="cantidadDe(propiedad.id)"
+            [estadia]="estadia()"
           />
         }
       </div>

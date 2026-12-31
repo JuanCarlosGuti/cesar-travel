@@ -59,6 +59,20 @@
   grid-template-columns: repeat(2, 1fr);
 }
 
+.actualizando {
+  opacity: 0.55;
+  transition: opacity 150ms 150ms;
+}
+
+.ver-todos {
+  @include links();
+  cursor: pointer;
+  font-size: 0.95rem;
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 8px 20px;
+}
+
 .aviso {
   background-color: rgba($light, 0.7);
   border: 1px dashed rgba($Dark, 0.18);

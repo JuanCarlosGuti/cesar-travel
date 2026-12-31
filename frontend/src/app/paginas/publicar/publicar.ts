@@ -21,10 +21,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ApiService } from '../../nucleo/api';
+import { IconoOfertaComponent } from '../../comun/pestanas-oferta/icono-oferta';
+import { OFERTAS, TIPOS_OFERTA, TipoOferta, esTipoOferta } from '../../nucleo/ofertas';
 import {
   Caracteristica,
   Categoria,
   Departamento,
+  DetallesOferta,
   Imagen,
   Municipio,
   PropiedadDetalle,
@@ -41,6 +44,56 @@ const TIPOS_ACEPTADOS = ['image/jpeg', 'image/png', 'image/webp'];
 // aquí también para avisar en español antes de subir nada.
 const TAMANIO_MAXIMO_BYTES = 8 * 1024 * 1024;
 const MAX_ARCHIVOS_POR_ENVIO = 10;
+
+/** Los ejemplos y etiquetas del formulario, según lo que se publica. */
+const AYUDAS: Record<
+  TipoOferta,
+  {
+    titulo: string;
+    direccion: string;
+    ejemploDireccion: string;
+    descripcion: string;
+    capacidad: string;
+    precio: string;
+    ejemploPrecio: string;
+    normas: string;
+    seguridad: string;
+  }
+> = {
+  ALOJAMIENTO: {
+    titulo: 'Cabaña frente al mar en Palomino',
+    direccion: 'Dirección',
+    ejemploDireccion: 'Calle 3 # 12-45, barrio El Centro',
+    descripcion: 'Cuenta cómo es el lugar, qué se ve, qué hay cerca…',
+    capacidad: 'Personas que recibe',
+    precio: 'Precio por noche, en pesos',
+    ejemploPrecio: '180000',
+    normas: 'Horarios de entrada y salida, mascotas, fiestas…',
+    seguridad: 'Detector de humo, botiquín, protocolos de limpieza…',
+  },
+  VEHICULO: {
+    titulo: 'Camioneta 4x4 para la Alta Guajira',
+    direccion: 'Dónde se recoge',
+    ejemploDireccion: 'Barrio Novalito, o entrega en el aeropuerto',
+    descripcion: 'Cuenta en qué estado está, para qué terreno sirve y qué le cabe…',
+    capacidad: 'Puestos',
+    precio: 'Precio por día, en pesos',
+    ejemploPrecio: '220000',
+    normas: 'Edad mínima, depósito, gasolina, hasta dónde se puede llevar…',
+    seguridad: 'SOAT y revisión al día, seguro, kit de carretera…',
+  },
+  EXPERIENCIA: {
+    titulo: 'Tarde de acordeón en un patio de Valledupar',
+    direccion: 'Punto de encuentro',
+    ejemploDireccion: 'Entrada al balneario Hurtado',
+    descripcion: 'Cuenta qué van a hacer paso a paso y por qué lo conoces tú…',
+    capacidad: 'Cupos por día',
+    precio: 'Precio por persona, en pesos',
+    ejemploPrecio: '80000',
+    normas: 'Qué llevar, edad mínima, si se puede con lluvia…',
+    seguridad: 'Esfuerzo que exige, seguro, botiquín…',
+  },
+};
 
 /** El backend (NestJS) devuelve `message` como string o como array de strings. */
 function mensajeDeError(respuesta: HttpErrorResponse): string {
@@ -74,7 +127,7 @@ function normalizar(texto: string): string {
 
 @Component({
   selector: 'app-publicar',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [IconoOfertaComponent, ReactiveFormsModule, RouterLink],
   templateUrl: './publicar.html',
   styleUrl: './publicar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +140,13 @@ export class PublicarComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+
+  protected readonly tipos = TIPOS_OFERTA;
+  protected readonly ofertas = OFERTAS;
+  /** Lo primero que se elige; null mientras no se sepa. En edición no cambia. */
+  protected readonly tipo = signal<TipoOferta | null>(null);
+  protected readonly textos = computed(() => OFERTAS[this.tipo() ?? 'ALOJAMIENTO']);
+  protected readonly ayudas = computed(() => AYUDAS[this.tipo() ?? 'ALOJAMIENTO']);
 
   protected readonly categorias = signal<Categoria[]>([]);
   protected readonly caracteristicas = signal<Caracteristica[]>([]);
@@ -124,6 +184,12 @@ export class PublicarComponent {
     habitaciones: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
     banos: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
     // Los mismos límites que valida el backend (propiedad.dto.ts).
+    capacidad: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(50),
+      Validators.pattern(/^\d+$/),
+    ]),
     precioPorNoche: this.fb.control<number | null>(null, [
       Validators.required,
       Validators.min(10_000),
@@ -134,6 +200,20 @@ export class PublicarComponent {
     municipioId: this.fb.control<number | null>(null, [Validators.required]),
     descripcion: this.fb.nonNullable.control('', [Validators.required]),
     caracteristicaIds: this.fb.nonNullable.control<number[]>([], [alMenosUna]),
+    // Solo quedan activos los del tipo elegido (ver ajustarAlTipo).
+    marca: this.fb.nonNullable.control('', [Validators.required]),
+    anio: this.fb.control<number | null>(null, [Validators.min(1950), Validators.max(2100)]),
+    transmision: this.fb.nonNullable.control<'' | 'MECANICA' | 'AUTOMATICA'>(''),
+    modalidad: this.fb.nonNullable.control<'SIN_CONDUCTOR' | 'CON_CONDUCTOR'>('SIN_CONDUCTOR'),
+    duracionHoras: this.fb.control<number | null>(null, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(24),
+      Validators.pattern(/^\d+$/),
+    ]),
+    horarios: this.fb.nonNullable.control(''),
+    idiomas: this.fb.nonNullable.control(''),
+    incluye: this.fb.nonNullable.control(''),
     normas: this.fb.nonNullable.control(''),
     saludYSeguridad: this.fb.nonNullable.control(''),
     politicaCancelacion: this.fb.nonNullable.control(''),
@@ -145,31 +225,69 @@ export class PublicarComponent {
       this.nuevosArchivos().forEach((item) => URL.revokeObjectURL(item.previa));
     });
 
-    this.cargar();
+    const id = Number(this.ruta.snapshot.paramMap.get('id'));
+    if (id) {
+      this.api.propiedad(id).subscribe({
+        next: (propiedad) => this.cargar(propiedad.tipo, propiedad),
+        error: (respuesta: HttpErrorResponse) => {
+          this.error.set(mensajeDeError(respuesta));
+          this.cargando.set(false);
+        },
+      });
+      return;
+    }
+
+    // El tipo vive en la URL: la portada enlaza directo a uno, y "atrás" vuelve a elegir.
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
+      const tipo = parametros.get('tipo');
+      if (!esTipoOferta(tipo)) {
+        this.tipo.set(null);
+        this.cargando.set(false);
+      } else if (tipo !== this.tipo()) {
+        this.cargar(tipo, null);
+      }
+    });
   }
 
-  private cargar(): void {
-    const parametro = this.ruta.snapshot.paramMap.get('id');
-    const id = parametro ? Number(parametro) : null;
+  /** Deja activos solo los campos del tipo: los demás no se validan ni se envían. */
+  private ajustarAlTipo(tipo: TipoOferta): void {
+    const c = this.formulario.controls;
+    const deCadaTipo = {
+      ALOJAMIENTO: [c.habitaciones, c.banos],
+      VEHICULO: [c.marca, c.anio, c.transmision, c.modalidad],
+      EXPERIENCIA: [c.duracionHoras, c.horarios, c.idiomas, c.incluye],
+    };
+    for (const cual of TIPOS_OFERTA) {
+      for (const control of deCadaTipo[cual]) {
+        if (cual === tipo) {
+          control.enable({ emitEvent: false });
+        } else {
+          control.disable({ emitEvent: false });
+        }
+      }
+    }
+  }
+
+  private cargar(tipo: TipoOferta, propiedad: PropiedadDetalle | null): void {
+    this.cargando.set(true);
+    this.tipo.set(tipo);
+    this.formulario.patchValue({ categoriaId: null, caracteristicaIds: [] });
+    this.formulario.markAsUntouched();
 
     forkJoin({
-      categorias: this.api.categorias(),
+      categorias: this.api.categorias(tipo),
       departamentos: this.api.departamentos(),
-      caracteristicas: this.api.caracteristicas(),
+      caracteristicas: this.api.caracteristicas(tipo),
     })
       .pipe(
-        switchMap((catalogos) =>
-          forkJoin({
-            catalogos: of(catalogos),
-            propiedad: id ? this.api.propiedad(id) : of(null),
-          }),
-        ),
         // En edición hay que resolver el departamento y traer sus municipios ANTES de
         // mostrar el formulario: si el <option> todavía no existe, el select queda vacío.
-        switchMap(({ catalogos, propiedad }) => {
+        switchMap((catalogos) => {
           this.categorias.set(catalogos.categorias);
           this.departamentos.set(catalogos.departamentos);
           this.caracteristicas.set(catalogos.caracteristicas);
+
+          this.ajustarAlTipo(tipo);
 
           if (!propiedad) {
             return of(null);
@@ -260,9 +378,11 @@ export class PublicarComponent {
     this.formulario.patchValue({
       titulo: propiedad.titulo,
       categoriaId: propiedad.categoria?.id ?? null,
-      habitaciones: propiedad.habitaciones,
-      banos: propiedad.banos,
+      habitaciones: propiedad.habitaciones ?? 1,
+      banos: propiedad.banos ?? 1,
+      ...propiedad.detalles,
       precioPorNoche: propiedad.precioPorNoche,
+      capacidad: propiedad.capacidad,
       direccion: propiedad.direccion,
       // `municipioId` no va acá: se asigna recién cuando llega la lista del departamento.
       descripcion: propiedad.descripcion,
@@ -272,6 +392,31 @@ export class PublicarComponent {
       politicaCancelacion: propiedad.politicaCancelacion ?? '',
     });
     this.imagenesExistentes.set(propiedad.imagenes ?? []);
+  }
+
+  /** Los datos propios del tipo que se hayan llenado; undefined en un alojamiento. */
+  private detalles(): DetallesOferta | undefined {
+    if (this.tipo() === 'ALOJAMIENTO') {
+      return undefined;
+    }
+    const c = this.formulario.controls;
+    const { marca, anio, transmision, modalidad } = c;
+    const { duracionHoras, horarios, idiomas, incluye } = c;
+    const campos = {
+      marca,
+      anio,
+      transmision,
+      modalidad,
+      duracionHoras,
+      horarios,
+      idiomas,
+      incluye,
+    };
+    return Object.fromEntries(
+      Object.entries(campos)
+        .filter(([, control]) => control.enabled && control.value)
+        .map(([nombre, control]) => [nombre, control.value]),
+    );
   }
 
   // Características ----------------------------------------------------------
@@ -374,13 +519,17 @@ export class PublicarComponent {
 
     const valores = this.formulario.getRawValue();
     // Solo los campos que el backend conoce: rechaza cualquier propiedad extra.
+    const deAlojamiento = this.tipo() === 'ALOJAMIENTO';
     const cuerpo = {
+      tipo: this.tipo(),
       titulo: valores.titulo.trim(),
       descripcion: valores.descripcion.trim(),
       direccion: valores.direccion.trim(),
-      habitaciones: Number(valores.habitaciones),
-      banos: Number(valores.banos),
+      habitaciones: deAlojamiento ? Number(valores.habitaciones) : undefined,
+      banos: deAlojamiento ? Number(valores.banos) : undefined,
+      detalles: this.detalles(),
       precioPorNoche: Number(valores.precioPorNoche),
+      capacidad: Number(valores.capacidad),
       categoriaId: Number(valores.categoriaId),
       municipioId: Number(valores.municipioId),
       caracteristicaIds: valores.caracteristicaIds,
@@ -432,7 +581,7 @@ export class PublicarComponent {
         this.propiedadId.set(guardada.id);
         this.imagenesExistentes.set(guardada.imagenes ?? []);
         this.aviso.set(
-          `La propiedad se guardó correctamente, pero no pudimos subir las imágenes (${mensajeDeError(
+          `La publicación se guardó correctamente, pero no pudimos subir las imágenes (${mensajeDeError(
             respuesta,
           )}). Puedes reintentar desde aquí sin volver a cargar los datos.`,
         );

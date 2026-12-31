@@ -1,6 +1,6 @@
 # Del Valle al Mar — contexto para sesiones de IA
 
-Plataforma de alojamientos del Cesar y La Guajira. Monolito **NestJS + Angular** en un
+Alojamientos, vehículos y experiencias del Cesar y La Guajira. Monolito **NestJS + Angular** en un
 monorepo con npm workspaces. Usuario: desarrollador con experiencia en TypeScript/Angular.
 
 **Marca visible: "Del Valle al Mar"** (así, con mayúsculas en Del, Valle y Mar), dominio
@@ -46,11 +46,42 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
 - **Precio por noche** (`precioPorNoche`, pesos enteros, null en lo viejo): los del catálogo
   de demo son de ejemplo y viven en `datos-demo.ts`; `ponerPreciosDemo()` se los puso a lo ya
   sembrado en producción. La reserva guarda el precio que había al reservar.
+- **Capacidad** (`capacidad`, personas; null en lo viejo): igual que el precio, con
+  `ponerCapacidadDemo()`. Un dato nuevo del catálogo de demo se suma a `completarDemo()`. La
+  reserva guarda `personas` (opcional) y pasar de la capacidad responde 400.
+- **Filtros del catálogo**: `GET /api/propiedades` acepta `personas`, `precioMax`, `servicios`
+  (ids separados por coma, los tiene que ofrecer todos) y `orden` (`precio_asc` |
+  `precio_desc`). En el frontend la búsqueda completa vive en la URL (`nucleo/filtros.ts`), y
+  fechas y personas pasan de ahí a la ficha y a la reserva como `entrada`, `salida` y
+  `personas`.
+- **Calendario** (`comun/calendario`): hecho a mano, sin librería. `reglas.ts` repite los
+  límites de `reservas.service.ts` (30 noches, un año, rango semiabierto): si cambian allá,
+  cambian aquí. Las fechas son texto `yyyy-MM-dd` (`nucleo/fechas.ts`) y "hoy" es el de Colombia.
+- **Portada**: foto de Pexels del catálogo (32643806) recortada y guardada en
+  `frontend/public/portada` (69 KB en celular, 135 KB en escritorio). `SpaController` la
+  precarga: el nombre y el corte de ancho están en `inicio.html` y en `PRECARGA_PORTADA`. Se
+  cachea un mes, así que una foto nueva lleva nombre nuevo.
 - **Probar sin registrarse** (`src/demo`, `POST /api/demo/entrar`): cada visitante recibe una
   cuenta propia y desechable (`Usuario.pruebaVence`), sin contraseña utilizable, que se borra
   a las 24 h con todo lo suyo. Nunca una cuenta compartida: unos leerían lo que escriben
   otros. Lo que publica no sale en catálogo, ficha ajena, buscador ni sitemap: una consulta
   pública nueva de alojamientos tiene que excluirlo también.
+- **Tres ofertas, una tabla** (`propiedades/ofertas.ts` en el backend, `nucleo/ofertas.ts` en el
+  frontend): `Propiedad.tipo` es `ALOJAMIENTO`, `VEHICULO` o `EXPERIENCIA` y no cambia después de
+  publicar. Comparten fotos, reservas, reseñas y chat; lo propio va en `detalles` (JSON) y lo
+  valida `detallesDe()`. Categorías y servicios también tienen `tipo` y no se mezclan.
+  `precioPorNoche` es por noche, por día o **por persona**, según el tipo.
+- **Reservar una experiencia** es distinto: un solo día (la salida es el día siguiente) que
+  comparten varios grupos hasta llenar `capacidad`. `disponibilidad` devuelve solo los días
+  llenos y `ocupadas` la excluye solo si no le queda ni un día con cupo en el rango.
+- **Cualquiera con vehículo puede ofrecerlo**, también como conductor, sin pedirle empresa ni
+  registros: decisión del usuario (31/12/2026). La confianza la dan las **calificaciones**: solo
+  reseña quien terminó su reserva, el catálogo sale por defecto con lo mejor calificado primero
+  (`ordenarPorCalificacion`) y cada persona muestra el promedio de todo lo que ofrece.
+- **Página del anfitrión** (`/anfitriones/:id`): solo existe para quien tiene algo publicado, no
+  es de prueba ni está bloqueado, y nunca muestra el correo.
+- `sembrarOfertas()` puso los vehículos y experiencias de demo una sola vez (31/12/2026): la
+  señal es que ya haya categorías de esos tipos.
 - Frontend Angular 20 **standalone + signals**, rutas con `loadComponent` (lazy), `@if`/`@for`
   (nunca `*ngIf`/`*ngFor`), `input()`/`output()` como funciones, OnPush.
 - El backend sirve el build de Angular (un proceso, un puerto): `useStaticAssets` los
@@ -65,7 +96,7 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (CDN, analítica, otro iframe) **hay que sumarlo a la CSP** o el navegador lo bloquea solo
   en producción. Swagger (`/api/docs`) existe solo fuera de producción. Login y registro
   tienen límite de intentos por IP (`@nestjs/throttler`).
-- El sitio es una **demo de portafolio**: los alojamientos del seed son ficticios y un aviso
+- El sitio es una **demo de portafolio**: lo que publica el seed es ficticio y un aviso
   fijo bajo el header lo dice (`app.html`). No quitarlo mientras el catálogo no sea real.
   La publicidad de Crear Code va **discreta**, en el pie ("¿Quieres una así?" → WhatsApp) y al
   final del menú del celular, no en el aviso: el usuario no quiere nada invasivo.
@@ -88,7 +119,8 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
   (`npm run test:e2e -w backend`): levanta la API con SQLite en memoria y cubre reservas,
   reseñas, ocupantes, chat, eliminación de cuenta y el panel admin. Una regla de negocio nueva
   lleva su caso ahí. `npm test` (raíz o backend) no sirve: busca `.spec.ts` en
-  `backend/src` y no hay ninguno. El frontend solo tiene `app.spec.ts` (Karma).
+  `backend/src` y no hay ninguno. El frontend prueba con Karma el
+  armazón, los precios, la lectura de filtros y el calendario.
 - Estilos: variables de marca en `frontend/src/styles/_tokens.scss`, se importan con
   `@use 'tokens' as *;` (hay `stylePreprocessorOptions.includePaths` configurado, así que
   funciona desde cualquier profundidad). Nunca `@import` de Sass (deprecado).

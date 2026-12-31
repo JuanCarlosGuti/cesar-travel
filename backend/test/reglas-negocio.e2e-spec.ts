@@ -16,8 +16,10 @@ import { ChatModule } from '../src/chat/chat.module';
 import { DemoModule } from '../src/demo/demo.module';
 import { DemoService, TITULO_DE_MUESTRA } from '../src/demo/demo.service';
 import { entidades } from '../src/database/entidades';
-import { ANFITRIONES_DEMO } from '../src/database/datos-demo';
+import { ANFITRIONES_DEMO, PROPIEDADES } from '../src/database/datos-demo';
+import { SeedService } from '../src/database/seed.service';
 import { Propiedad } from '../src/propiedades/entidades/propiedad.entity';
+import { Resena } from '../src/resenas/entidades/resena.entity';
 import { PropiedadesModule } from '../src/propiedades/propiedades.module';
 import { ResenasModule } from '../src/resenas/resenas.module';
 import { Reserva } from '../src/reservas/entidades/reserva.entity';
@@ -39,6 +41,7 @@ describe('Reglas de negocio (e2e)', () => {
   let reservas: Repository<Reserva>;
   let usuarios: Repository<Usuario>;
   let demo: DemoService;
+  let seed: SeedService;
 
   const fecha = (diasDesdeHoy: number): string => {
     const dia = new Date();
@@ -107,6 +110,17 @@ describe('Reglas de negocio (e2e)', () => {
     reservas = nest.get<Repository<Reserva>>(getRepositoryToken(Reserva));
     usuarios = nest.get<Repository<Usuario>>(getRepositoryToken(Usuario));
     demo = nest.get(DemoService);
+    // Fuera de los módulos a propósito: así no siembra al arrancar.
+    const repo = <T extends object>(entidad: new () => T) =>
+      nest.get<Repository<T>>(getRepositoryToken(entidad));
+    seed = new SeedService(
+      usuarios,
+      repo(Departamento),
+      repo(Municipio),
+      repo(Categoria),
+      repo(Caracteristica),
+      repo(Propiedad),
+    );
 
     // Catálogo mínimo, creado a mano: el seed de demostración no participa de las pruebas.
     const departamentos = nest.get<Repository<Departamento>>(
@@ -584,6 +598,448 @@ describe('Reglas de negocio (e2e)', () => {
         .set('Authorization', `Bearer ${visitante.body.token}`)
         .expect(200);
       expect(mias.body[0].total).toBe(600_000);
+    });
+  });
+
+  describe('capacidad y filtros del catálogo', () => {
+    let base: {
+      categoria: { id: number };
+      municipio: { id: number };
+    };
+    let wifi: number;
+    let piscina: number;
+    const ids: Record<string, number> = {};
+
+    const publicar = async (titulo: string, extra: object) => {
+      const { body } = await servidor
+        .post('/api/propiedades')
+        .set('Authorization', `Bearer ${tokenAnfitrion}`)
+        .send({
+          titulo,
+          descripcion: 'x',
+          direccion: 'x',
+          habitaciones: 1,
+          banos: 1,
+          categoriaId: base.categoria.id,
+          municipioId: base.municipio.id,
+          caracteristicaIds: [wifi],
+          ...extra,
+        })
+        .expect(201);
+      ids[titulo] = body.id;
+    };
+    /** Los títulos que devuelve la búsqueda, solo de los alojamientos de estas pruebas. */
+    const buscar = async (consulta: string): Promise<string[]> => {
+      const { body } = await servidor
+        .get(`/api/propiedades?${consulta}`)
+        .expect(200);
+      return (body as { titulo: string }[])
+        .map((p) => p.titulo)
+        .filter((titulo) => titulo in ids);
+    };
+
+    beforeAll(async () => {
+      base = (await servidor.get(`/api/propiedades/${propiedadId}`)).body;
+      const servicios = usuarios.manager.getRepository(Caracteristica);
+      wifi = (await servicios.findOneByOrFail({ nombre: 'Wifi' })).id;
+      piscina = (
+        await servicios.save(
+          servicios.create({ nombre: 'Piscina', icono: 'piscina' }),
+        )
+      ).id;
+      await publicar('Grande', {
+        capacidad: 8,
+        precioPorNoche: 400_000,
+        caracteristicaIds: [wifi, piscina],
+      });
+      await publicar('Chica', { capacidad: 2, precioPorNoche: 90_000 });
+      await publicar('Sin datos', {});
+    });
+
+    it('guarda la capacidad y la conserva si una edición no la manda', async () => {
+      const { body } = await servidor
+        .put(`/api/propiedades/${ids['Chica']}`)
+        .set('Authorization', `Bearer ${tokenAnfitrion}`)
+        .send({
+          titulo: 'Chica',
+          descripcion: 'x',
+          direccion: 'x',
+          habitaciones: 1,
+          banos: 1,
+          categoriaId: base.categoria.id,
+          municipioId: base.municipio.id,
+          caracteristicaIds: [wifi],
+        })
+        .expect(200);
+      expect(body.capacidad).toBe(2);
+      const sinDatos = await servidor.get(
+        `/api/propiedades/${ids['Sin datos']}`,
+      );
+      expect(sinDatos.body.capacidad).toBeNull();
+    });
+
+    it('rechaza capacidades absurdas', async () => {
+      for (const capacidad of [0, 51, 2.5]) {
+        await servidor
+          .post('/api/propiedades')
+          .set('Authorization', `Bearer ${tokenAnfitrion}`)
+          .send({
+            titulo: 'Mal',
+            descripcion: 'x',
+            direccion: 'x',
+            habitaciones: 1,
+            banos: 1,
+            capacidad,
+            categoriaId: base.categoria.id,
+            municipioId: base.municipio.id,
+            caracteristicaIds: [wifi],
+          })
+          .expect(400);
+      }
+    });
+
+    it('filtra por personas, precio máximo y servicios, y los combina', async () => {
+      expect(await buscar('personas=2')).toEqual(['Grande', 'Chica']);
+      expect(await buscar('personas=3')).toEqual(['Grande']);
+      expect(await buscar('precioMax=100000')).toEqual(['Chica']);
+      expect(await buscar(`servicios=${wifi},${piscina}`)).toEqual(['Grande']);
+      expect(await buscar(`personas=3&precioMax=100000`)).toEqual([]);
+    });
+
+    it('ordena por precio, con lo que no tiene al final', async () => {
+      expect(await buscar('orden=precio_asc')).toEqual([
+        'Chica',
+        'Grande',
+        'Sin datos',
+      ]);
+      expect(await buscar('orden=precio_desc')).toEqual([
+        'Grande',
+        'Chica',
+        'Sin datos',
+      ]);
+    });
+
+    it('ignora filtros con basura en vez de fallar', async () => {
+      expect(
+        await buscar('personas=abc&precioMax=-5&servicios=x,,&orden=raro'),
+      ).toHaveLength(3);
+      expect(await buscar('precioMax=99999999999999')).toHaveLength(3);
+    });
+
+    it('un filtro nunca muestra lo que publicó una cuenta de prueba', async () => {
+      const visitante = await servidor
+        .post('/api/demo/entrar')
+        .send({ papel: 'anfitrion' })
+        .expect(201);
+      await servidor
+        .post('/api/propiedades')
+        .set('Authorization', `Bearer ${visitante.body.token}`)
+        .send({
+          titulo: 'De prueba',
+          descripcion: 'x',
+          direccion: 'x',
+          habitaciones: 1,
+          banos: 1,
+          capacidad: 20,
+          precioPorNoche: 50_000,
+          categoriaId: base.categoria.id,
+          municipioId: base.municipio.id,
+          caracteristicaIds: [wifi],
+        })
+        .expect(201);
+      const { body } = await servidor
+        .get('/api/propiedades?personas=2&precioMax=60000&orden=precio_asc')
+        .expect(200);
+      expect(body).toHaveLength(0);
+    });
+
+    it('la reserva guarda las personas y no pasa de la capacidad', async () => {
+      const visitante = await servidor
+        .post('/api/demo/entrar')
+        .send({ papel: 'huesped' })
+        .expect(201);
+      const reservar = (personas: number, dia: number) =>
+        servidor
+          .post('/api/reservas')
+          .set('Authorization', `Bearer ${visitante.body.token}`)
+          .send({
+            propiedadId: ids['Chica'],
+            entrada: fecha(dia),
+            salida: fecha(dia + 2),
+            personas,
+          });
+      const rechazo = await reservar(3, 30);
+      expect(rechazo.status).toBe(400);
+      expect(rechazo.body.message).toContain('hasta 2 personas');
+      const reserva = await reservar(2, 30);
+      expect(reserva.status).toBe(201);
+      expect(reserva.body.personas).toBe(2);
+      const ocupantes = await servidor
+        .get(`/api/reservas/propiedad/${ids['Chica']}`)
+        .set('Authorization', `Bearer ${tokenAnfitrion}`)
+        .expect(200);
+      expect(ocupantes.body[0].personas).toBe(2);
+    });
+
+    it('completa la capacidad de lo ya sembrado una sola vez y sin pisar nada', async () => {
+      const propiedades = usuarios.manager.getRepository(Propiedad);
+      const muestra = PROPIEDADES[0];
+      // Mismo título, pero no es de un anfitrión de demostración: no se toca.
+      await publicar(muestra.titulo, {});
+      await seed.ponerCapacidadDemo();
+      const capacidad = async () =>
+        (await propiedades.findOneByOrFail({ id: ids[muestra.titulo] }))
+          .capacidad;
+      expect(await capacidad()).toBeNull();
+
+      const duenio = await usuarios.save(
+        usuarios.create({
+          nombre: 'Camilo',
+          apellido: 'Demo',
+          email: ANFITRIONES_DEMO[1].email,
+          password: 'x',
+        }),
+      );
+      await propiedades.update(ids[muestra.titulo], { duenio });
+      await seed.ponerCapacidadDemo();
+      expect(await capacidad()).toBe(muestra.capacidad);
+
+      // El anfitrión la cambia: el siguiente arranque la respeta.
+      await propiedades.update(ids[muestra.titulo], { capacidad: 1 });
+      await seed.ponerCapacidadDemo();
+      expect(await capacidad()).toBe(1);
+    });
+
+    afterAll(async () => {
+      await usuarios.manager
+        .getRepository(Propiedad)
+        .delete(Object.values(ids));
+    });
+  });
+
+  describe('vehículos y experiencias', () => {
+    let municipioId: number;
+    let alojamiento: { categoria: number; servicio: number };
+    const cat: Record<string, number> = {};
+    const car: Record<string, number> = {};
+    const ids: Record<string, number> = {};
+    const comoAnfitrion = () => `Bearer ${tokenAnfitrion}`;
+
+    const publicar = (tipo: string, extra: object = {}) =>
+      servidor
+        .post('/api/propiedades')
+        .set('Authorization', comoAnfitrion())
+        .send({
+          tipo,
+          titulo: `Prueba ${tipo}`,
+          descripcion: 'x',
+          direccion: 'x',
+          precioPorNoche: 50_000,
+          capacidad: 4,
+          categoriaId: cat[tipo],
+          municipioId,
+          caracteristicaIds: [car[tipo]],
+          detalles:
+            tipo === 'VEHICULO'
+              ? { marca: 'Jimny', modalidad: 'SIN_CONDUCTOR' }
+              : { duracionHoras: 3 },
+          ...extra,
+        });
+    const visitante = async () =>
+      (await servidor.post('/api/demo/entrar').send({ papel: 'huesped' })).body
+        .token as string;
+    const reservar = (
+      token: string,
+      id: number,
+      dia: number,
+      dias: number,
+      personas?: number,
+    ) =>
+      servidor
+        .post('/api/reservas')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          propiedadId: id,
+          entrada: fecha(dia),
+          salida: fecha(dia + dias),
+          ...(personas ? { personas } : {}),
+        });
+
+    beforeAll(async () => {
+      const m = usuarios.manager;
+      const base = (await servidor.get(`/api/propiedades/${propiedadId}`)).body;
+      municipioId = base.municipio.id;
+      alojamiento = {
+        categoria: base.categoria.id,
+        servicio: base.caracteristicas[0].id,
+      };
+      for (const tipo of ['VEHICULO', 'EXPERIENCIA'] as const) {
+        cat[tipo] = (await m.save(Categoria, { tipo, titulo: tipo })).id;
+        car[tipo] = (
+          await m.save(Caracteristica, { tipo, nombre: tipo, icono: 'x' })
+        ).id;
+        const { body } = await publicar(tipo).expect(201);
+        ids[tipo] = body.id;
+      }
+    });
+
+    it('lo de antes sigue siendo un alojamiento, y cada catálogo trae solo lo suyo', async () => {
+      const { body } = await servidor.get(`/api/propiedades/${propiedadId}`);
+      expect(body.tipo).toBe('ALOJAMIENTO');
+      const de = async (tipo: string) =>
+        (await servidor.get(`/api/propiedades?tipo=${tipo}`)).body.map(
+          (p: { tipo: string }) => p.tipo,
+        ) as string[];
+      expect(await de('VEHICULO')).toEqual(['VEHICULO']);
+      expect(new Set(await de('ALOJAMIENTO'))).toEqual(
+        new Set(['ALOJAMIENTO']),
+      );
+      const categorias = await servidor.get('/api/categorias?tipo=EXPERIENCIA');
+      expect(categorias.body).toHaveLength(1);
+      const conVehiculos = await servidor.get(
+        '/api/municipios?conPropiedades=true&tipo=VEHICULO',
+      );
+      expect(conVehiculos.body).toHaveLength(1);
+    });
+
+    it('una persona ofrece su vehículo con conductor sin más requisitos', async () => {
+      const { body } = await publicar('VEHICULO', {
+        detalles: { marca: 'Van', modalidad: 'CON_CONDUCTOR' },
+      }).expect(201);
+      expect(body.detalles.modalidad).toBe('CON_CONDUCTOR');
+      await usuarios.manager.delete(Propiedad, body.id);
+    });
+
+    it('la calificación ordena el catálogo y se suma en la de quien ofrece', async () => {
+      const m = usuarios.manager;
+      const { body } = await publicar('VEHICULO', {
+        titulo: 'Segundo',
+      }).expect(201);
+      const orden = async () =>
+        (await servidor.get('/api/propiedades?tipo=VEHICULO')).body.map(
+          (p: { id: number }) => p.id,
+        ) as number[];
+      expect(await orden()).toEqual([ids['VEHICULO'], body.id]);
+
+      const autor = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      await m.save(Resena, {
+        propiedad: { id: body.id },
+        autor,
+        puntaje: 5,
+        comentario: null,
+      });
+      expect(await orden()).toEqual([body.id, ids['VEHICULO']]);
+      const ana = await usuarios.findOneByOrFail({ email: 'ana@test.co' });
+      const nota = await servidor.get(`/api/resenas/anfitrion/${ana.id}`);
+      expect(nota.body.cantidad).toBeGreaterThan(0);
+      expect(nota.body.promedio).toBeGreaterThan(0);
+      await m.delete(Propiedad, body.id);
+    });
+
+    it('no mezcla tipos: ni categorías ni servicios ajenos, ni cambiar de tipo', async () => {
+      await publicar('VEHICULO', {
+        categoriaId: alojamiento.categoria,
+      }).expect(400);
+      await publicar('VEHICULO', {
+        caracteristicaIds: [alojamiento.servicio],
+      }).expect(400);
+      await publicar('EXPERIENCIA', { detalles: {} }).expect(400);
+      await servidor
+        .put(`/api/propiedades/${ids['VEHICULO']}`)
+        .set('Authorization', comoAnfitrion())
+        .send({
+          tipo: 'EXPERIENCIA',
+          titulo: 'x',
+          descripcion: 'x',
+          direccion: 'x',
+          categoriaId: cat['EXPERIENCIA'],
+          municipioId,
+          caracteristicaIds: [car['EXPERIENCIA']],
+          detalles: { duracionHoras: 1 },
+        })
+        .expect(400);
+    });
+
+    it('un vehículo se cobra por día y no se presta dos veces', async () => {
+      const token = await visitante();
+      const { body } = await reservar(token, ids['VEHICULO'], 20, 3, 2);
+      expect(body).toMatchObject({ noches: 3, total: 150_000 });
+      expect(body.propiedad.tipo).toBe('VEHICULO');
+      await reservar(await visitante(), ids['VEHICULO'], 21, 1).expect(409);
+    });
+
+    it('una experiencia se cobra por persona y la comparten varios hasta llenar los cupos', async () => {
+      const id = ids['EXPERIENCIA'];
+      const uno = await reservar(await visitante(), id, 20, 1, 3).expect(201);
+      expect(uno.body.total).toBe(150_000);
+
+      const ocupados = async () =>
+        (await servidor.get(`/api/reservas/disponibilidad/${id}`))
+          .body as object[];
+      const enElRango = async (dias: number) =>
+        (
+          await servidor.get(
+            `/api/reservas/ocupadas?desde=${fecha(20)}&hasta=${fecha(20 + dias)}`,
+          )
+        ).body as number[];
+      expect(await ocupados()).toHaveLength(0);
+      expect(await enElRango(1)).not.toContain(id);
+
+      const sinCupo = await reservar(await visitante(), id, 20, 1, 2);
+      expect(sinCupo.status).toBe(409);
+      expect(sinCupo.body.message).toContain('solo quedan 1 cupo');
+
+      await reservar(await visitante(), id, 20, 1, 1).expect(201);
+      expect(await ocupados()).toEqual([
+        { entrada: fecha(20), salida: fecha(21) },
+      ]);
+      expect(await enElRango(1)).toContain(id);
+      // Al día siguiente todavía hay cupo: sigue sirviendo para quien viene dos días.
+      expect(await enElRango(2)).not.toContain(id);
+    });
+
+    it('una experiencia es de un solo día', async () => {
+      await reservar(await visitante(), ids['EXPERIENCIA'], 40, 2, 1).expect(
+        400,
+      );
+    });
+
+    it('sugiere lo de los otros tipos en la misma zona', async () => {
+      const { body } = await servidor
+        .get(`/api/propiedades/${propiedadId}/cerca`)
+        .expect(200);
+      expect(body.map((p: { tipo: string }) => p.tipo).sort()).toEqual([
+        'EXPERIENCIA',
+        'VEHICULO',
+      ]);
+    });
+
+    it('la página del anfitrión existe solo si ofrece algo, y no muestra su correo', async () => {
+      await servidor
+        .put('/api/auth/perfil')
+        .set('Authorization', comoAnfitrion())
+        .send({ presentacion: 'Conozco Palomino', idiomas: 'Español' })
+        .expect(200);
+      const ana = await usuarios.findOneByOrFail({ email: 'ana@test.co' });
+      const beto = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      const { body } = await servidor
+        .get(`/api/anfitriones/${ana.id}`)
+        .expect(200);
+      expect(body.presentacion).toBe('Conozco Palomino');
+      expect(body.ofertas.length).toBeGreaterThan(2);
+      expect(JSON.stringify(body)).not.toContain('ana@test.co');
+      await servidor.get(`/api/anfitriones/${beto.id}`).expect(404);
+    });
+
+    it('siembra las ofertas de demostración una sola vez', async () => {
+      const antes = await usuarios.manager.count(Propiedad);
+      // Ya hay categorías de estos tipos: no vuelve a sembrar.
+      await seed.sembrarOfertas();
+      expect(await usuarios.manager.count(Propiedad)).toBe(antes);
+    });
+
+    afterAll(async () => {
+      await usuarios.manager.delete(Propiedad, Object.values(ids));
     });
   });
 

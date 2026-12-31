@@ -1,7 +1,7 @@
 @if (cargando()) {
   <div class="estado">
     <div class="spinner" aria-hidden="true"></div>
-    <p>Cargando el alojamiento…</p>
+    <p>Cargando…</p>
   </div>
 } @else if (error()) {
   <div class="estado estado--error">
@@ -70,12 +70,13 @@
       </p>
       @if (p.precioPorNoche; as precio) {
         <p class="precio">
-          <span><strong>{{ precio | pesos }}</strong> por noche</span>
+          <span><strong>{{ precio | pesos }}</strong> {{ textos().por }}</span>
         </p>
       }
       <ul class="ubicacion__datos">
-        <li>{{ p.habitaciones }} {{ p.habitaciones === 1 ? 'habitación' : 'habitaciones' }}</li>
-        <li>{{ p.banos }} {{ p.banos === 1 ? 'baño' : 'baños' }}</li>
+        @for (dato of datos(); track dato) {
+          <li>{{ dato }}</li>
+        }
       </ul>
     </section>
 
@@ -103,7 +104,7 @@
                 (click)="abrirVisor(i + 1)"
                 [attr.aria-label]="'Ver foto ' + (i + 2) + ' de ' + imagenes().length"
               >
-                <img [src]="img.url" [alt]="img.titulo || p.titulo" loading="lazy" />
+                <img [src]="img.url | foto: 500" [alt]="img.titulo || p.titulo" loading="lazy" />
                 @if (i === 3 && imagenes().length > 5) {
                   <span class="galeria__mas">+{{ imagenes().length - 5 }}</span>
                 }
@@ -116,7 +117,7 @@
 
     <!-- Descripción ----------------------------------------------------- -->
     <section class="bloque">
-      <h2>Sobre este alojamiento</h2>
+      <h2>{{ textos().sobre }}</h2>
       <p class="descripcion">{{ p.descripcion }}</p>
 
       <!-- Contacto con el anfitrión -->
@@ -183,10 +184,14 @@
       }
     </section>
 
+    <section class="bloque">
+      <app-quien-ofrece [propiedad]="p" />
+    </section>
+
     <!-- Características -------------------------------------------------- -->
     @if (p.caracteristicas.length) {
       <section class="bloque">
-        <h2>¿Qué ofrece este lugar?</h2>
+        <h2>{{ textos().ofrece }}</h2>
         <ul class="caracteristicas">
           @for (c of p.caracteristicas; track c.id) {
             <li>
@@ -208,38 +213,35 @@
     }
 
     <!-- Disponibilidad --------------------------------------------------- -->
-    <section class="bloque disponibilidad">
+    <section class="bloque">
       <h2>Fechas disponibles</h2>
-      @if (ocupados().length) {
-        <p class="disponibilidad__intro">
-          Estas fechas ya están tomadas. El resto del calendario está libre.
-        </p>
-        <ul class="ocupados">
-          @for (rango of ocupados(); track rango.entrada + rango.salida) {
-            <li>{{ rangoLegible(rango) }}</li>
-          }
-        </ul>
-      } @else {
-        <p class="disponibilidad__intro">
-          Este alojamiento no tiene reservas registradas: todas las fechas están libres.
-        </p>
-      }
+      <app-calendario
+        [tipo]="p.tipo"
+        [ocupados]="ocupados()"
+        [entrada]="entrada()"
+        [salida]="salida()"
+        [seleccionable]="!esDuenio()"
+        (cambio)="elegirFechas($event)"
+      />
 
       <!-- El backend ya rechaza que el dueño reserve lo suyo (403); aquí se evita ofrecerlo. -->
       @if (esDuenio()) {
-        <p class="disponibilidad__intro">Este alojamiento es tuyo, así que no puedes reservarlo.</p>
+        <p class="nota">Esta publicación es tuya, así que no puedes reservarla.</p>
         <a [routerLink]="['/publicar', p.id]" class="boton boton--teal boton--grande">
-          Editar alojamiento
+          Editar publicación
         </a>
       } @else {
-        @if (p.precioPorNoche; as precio) {
-          <p class="precio disponibilidad__intro">
-            <strong>{{ precio | pesos }}</strong> por noche
-          </p>
-        }
-        <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
-          Reservar
-        </button>
+        <!-- En celular esto mismo lo dice la barra fija de abajo. -->
+        <div class="solo-escritorio">
+          @if (precio().valor; as valor) {
+            <p class="precio nota">
+              <strong>{{ valor | pesos }}</strong> {{ precio().detalle }}
+            </p>
+          }
+          <button type="button" class="boton boton--dorado boton--grande" (click)="reservar()">
+            Reservar
+          </button>
+        </div>
       }
     </section>
 
@@ -250,7 +252,7 @@
         <div class="politicas">
           @if (p.normas) {
             <article>
-              <h3>Normas de la casa</h3>
+              <h3>{{ p.tipo === 'ALOJAMIENTO' ? 'Normas de la casa' : 'Condiciones' }}</h3>
               <p>{{ p.normas }}</p>
             </article>
           }
@@ -273,12 +275,12 @@
     <!-- Mapa ------------------------------------------------------------- -->
     @if (mapaUrl(); as mapa) {
       <section class="bloque">
-        <h2>Zona del alojamiento</h2>
+        <h2>¿En qué zona es?</h2>
         <div class="mapa" (mouseleave)="mapaActivo.set(false)">
           <iframe
             [src]="mapa"
             loading="lazy"
-            title="Mapa de la zona del alojamiento"
+            title="Mapa de la zona"
             referrerpolicy="no-referrer-when-downgrade"
           ></iframe>
           <!-- Sin esta capa, la rueda del ratón (o el dedo, en el celular) dentro del iframe
@@ -327,14 +329,14 @@
           }
         </ul>
       } @else {
-        <p class="vacio">Todavía no hay reseñas de este alojamiento</p>
+        <p class="vacio">Todavía no hay reseñas</p>
       }
     </section>
 
     <!-- Ocupantes (solo el dueño) ---------------------------------------- -->
     @if (esDuenio() && ocupantes().length) {
       <section class="bloque">
-        <h2>Quién se aloja acá</h2>
+        <h2>Quién reservó</h2>
         <ul class="ocupantes">
           @for (o of ocupantes(); track o.id) {
             <li>
@@ -342,14 +344,36 @@
                 {{ o.huesped.nombre }} {{ o.huesped.apellido }}
               </span>
               <span class="ocupantes__fechas">
-                del {{ fechaCorta(o.entrada) }} al {{ fecha(o.salida) }}
+                @if (p.tipo === 'EXPERIENCIA') {
+                  el {{ fecha(o.entrada) }}
+                } @else {
+                  del {{ fechaCorta(o.entrada) }} al {{ fecha(o.salida) }}
+                }
+                @if (o.horaLlegada) {
+                  · {{ o.horaLlegada }}
+                }
+                @if (o.personas; as n) {
+                  · {{ n }} {{ n === 1 ? 'persona' : 'personas' }}
+                }
               </span>
             </li>
           }
         </ul>
       </section>
     }
+
+    @if (!esDuenio()) {
+      <app-completa-viaje class="bloque" [propiedadId]="p.id" [viaje]="viaje()" />
+    }
   </div>
+
+  @if (!esDuenio() && visor() === null) {
+    <app-barra-reserva
+      [precio]="precio().valor"
+      [detalle]="precio().detalle"
+      (reservar)="reservar()"
+    />
+  }
 
   <!-- Visor a pantalla completa ------------------------------------------ -->
   @if (visor() !== null) {
