@@ -7,13 +7,11 @@ export interface DetallesOferta {
   anio?: number;
   transmision?: 'MECANICA' | 'AUTOMATICA';
   modalidad?: 'SIN_CONDUCTOR' | 'CON_CONDUCTOR';
-  empresaTransporte?: string;
   duracionHoras?: number;
   idiomas?: string;
   incluye?: string;
   /** Horas separadas por comas: "08:00, 15:00". */
   horarios?: string;
-  tarjetaGuia?: string;
 }
 
 export interface Departamento {
@@ -84,7 +82,6 @@ export interface PropiedadDetalle extends PropiedadResumen {
   politicaCancelacion: string | null;
   imagenes: Imagen[];
   caracteristicas: Caracteristica[];
-  rnt: string | null;
   duenio: Anfitrion | null;
 }
 

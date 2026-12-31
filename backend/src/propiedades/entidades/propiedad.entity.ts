@@ -64,10 +64,6 @@ export class Propiedad {
   @Column({ type: 'simple-json', nullable: true })
   detalles: DetallesOferta | null;
 
-  /** Registro Nacional de Turismo. Lo declara el anfitrión: el sitio no lo verifica. */
-  @Column({ type: 'varchar', length: 20, nullable: true })
-  rnt: string | null;
-
   /** Políticas: normas de la casa, salud y seguridad, cancelación. */
   @Column({ type: 'varchar', nullable: true })
   normas: string | null;

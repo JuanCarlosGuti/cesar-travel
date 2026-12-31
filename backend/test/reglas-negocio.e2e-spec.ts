@@ -19,6 +19,7 @@ import { entidades } from '../src/database/entidades';
 import { ANFITRIONES_DEMO, PROPIEDADES } from '../src/database/datos-demo';
 import { SeedService } from '../src/database/seed.service';
 import { Propiedad } from '../src/propiedades/entidades/propiedad.entity';
+import { Resena } from '../src/resenas/entidades/resena.entity';
 import { PropiedadesModule } from '../src/propiedades/propiedades.module';
 import { ResenasModule } from '../src/resenas/resenas.module';
 import { Reserva } from '../src/reservas/entidades/reserva.entity';
@@ -901,16 +902,38 @@ describe('Reglas de negocio (e2e)', () => {
       expect(conVehiculos.body).toHaveLength(1);
     });
 
-    it('un vehículo con conductor exige la empresa de transporte habilitada', async () => {
-      const con = { marca: 'Van', modalidad: 'CON_CONDUCTOR' };
-      const sinEmpresa = await publicar('VEHICULO', { detalles: con });
-      expect(sinEmpresa.status).toBe(400);
-      expect(sinEmpresa.body.message).toContain('habilitada');
-      const bien = await publicar('VEHICULO', {
-        detalles: { ...con, empresaTransporte: 'Transportes X' },
+    it('una persona ofrece su vehículo con conductor sin más requisitos', async () => {
+      const { body } = await publicar('VEHICULO', {
+        detalles: { marca: 'Van', modalidad: 'CON_CONDUCTOR' },
       }).expect(201);
-      expect(bien.body.detalles.empresaTransporte).toBe('Transportes X');
-      await usuarios.manager.delete(Propiedad, bien.body.id);
+      expect(body.detalles.modalidad).toBe('CON_CONDUCTOR');
+      await usuarios.manager.delete(Propiedad, body.id);
+    });
+
+    it('la calificación ordena el catálogo y se suma en la de quien ofrece', async () => {
+      const m = usuarios.manager;
+      const { body } = await publicar('VEHICULO', {
+        titulo: 'Segundo',
+      }).expect(201);
+      const orden = async () =>
+        (await servidor.get('/api/propiedades?tipo=VEHICULO')).body.map(
+          (p: { id: number }) => p.id,
+        ) as number[];
+      expect(await orden()).toEqual([ids['VEHICULO'], body.id]);
+
+      const autor = await usuarios.findOneByOrFail({ email: 'beto@test.co' });
+      await m.save(Resena, {
+        propiedad: { id: body.id },
+        autor,
+        puntaje: 5,
+        comentario: null,
+      });
+      expect(await orden()).toEqual([body.id, ids['VEHICULO']]);
+      const ana = await usuarios.findOneByOrFail({ email: 'ana@test.co' });
+      const nota = await servidor.get(`/api/resenas/anfitrion/${ana.id}`);
+      expect(nota.body.cantidad).toBeGreaterThan(0);
+      expect(nota.body.promedio).toBeGreaterThan(0);
+      await m.delete(Propiedad, body.id);
     });
 
     it('no mezcla tipos: ni categorías ni servicios ajenos, ni cambiar de tipo', async () => {

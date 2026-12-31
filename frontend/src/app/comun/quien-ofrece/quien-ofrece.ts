@@ -1,11 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
+import { ApiService } from '../../nucleo/api';
 import { PropiedadDetalle } from '../../nucleo/modelos';
+import { EstrellasComponent } from '../estrellas/estrellas';
 
 /** Lo propio de un vehículo o una experiencia, y quién está detrás de la publicación. */
 @Component({
   selector: 'app-quien-ofrece',
-  imports: [RouterLink],
+  imports: [EstrellasComponent, RouterLink],
   template: `
     @if (datos().length) {
       <dl>
@@ -23,6 +27,16 @@ import { PropiedadDetalle } from '../../nucleo/modelos';
         <span class="avatar" aria-hidden="true">{{ d.nombre.charAt(0) }}{{ d.apellido.charAt(0) }}</span>
         <div>
           <h2>{{ titulo() }} {{ d.nombre }}</h2>
+          @if (nota.value(); as nota) {
+          <p class="nota">
+            @if (nota.cantidad) {
+              <app-estrellas [valor]="nota.promedio" [cantidad]="nota.cantidad" />
+              <strong>{{ nota.promedio.toFixed(1).replace('.', ',') }}</strong>
+            } @else {
+              Nuevo en Del Valle al Mar: todavía sin calificaciones
+            }
+          </p>
+          }
           @if (d.presentacion) {
             <p>{{ d.presentacion }}</p>
           }
@@ -40,6 +54,13 @@ import { PropiedadDetalle } from '../../nucleo/modelos';
 export class QuienOfreceComponent {
   readonly propiedad = input.required<PropiedadDetalle>();
 
+  private readonly api = inject(ApiService);
+  protected readonly nota = rxResource({
+    params: () => this.propiedad().duenio?.id,
+    stream: ({ params }) =>
+      this.api.resumenAnfitrion(params).pipe(catchError(() => of(undefined))),
+  });
+
   protected readonly titulo = computed(
     () =>
       ({ ALOJAMIENTO: 'Te recibe', VEHICULO: 'Lo ofrece', EXPERIENCIA: 'Te acompaña' })[
@@ -48,20 +69,10 @@ export class QuienOfreceComponent {
   );
 
   protected readonly datos = computed(() => {
-    const { detalles: d, rnt, tipo } = this.propiedad();
+    const d = this.propiedad().detalles;
     return [
       { nombre: 'Qué incluye', valor: d?.incluye },
       { nombre: 'Horarios', valor: d?.horarios?.split(',').join(' · ') },
-      { nombre: 'Servicio prestado por', valor: d?.empresaTransporte },
-      {
-        nombre: 'Para manejarlo',
-        valor:
-          tipo === 'VEHICULO' && d?.modalidad === 'SIN_CONDUCTOR'
-            ? 'Licencia de conducción vigente, si el vehículo la exige.'
-            : null,
-      },
-      { nombre: 'Tarjeta de guía de turismo', valor: d?.tarjetaGuia },
-      { nombre: 'Registro Nacional de Turismo', valor: rnt },
     ].filter((dato) => !!dato.valor);
   });
 }

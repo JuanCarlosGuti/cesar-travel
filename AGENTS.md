@@ -51,9 +51,10 @@ Hoy ya no corre en Render sino en un servidor propio (ver "Despliegue").
 - **Reservar una experiencia** es distinto: un solo día (la salida es el día siguiente) que
   comparten varios grupos hasta llenar `capacidad`. `disponibilidad` devuelve solo los días
   llenos y `ocupadas` la excluye solo si no le queda ni un día con cupo en el rango.
-- **Vehículo con conductor** exige `empresaTransporte`: llevar pasajeros cobrando es servicio
-  público (Decreto 1079 de 2015) y no lo puede prestar un particular. RNT y tarjeta de guía se
-  muestran como los escribe el anfitrión; el sitio no los verifica.
+- **Cualquiera con vehículo puede ofrecerlo**, también como conductor, sin pedirle empresa ni
+  registros: decisión del usuario (31/12/2026). La confianza la dan las **calificaciones**: solo
+  reseña quien terminó su reserva, el catálogo sale por defecto con lo mejor calificado primero
+  (`ordenarPorCalificacion`) y cada persona muestra el promedio de todo lo que ofrece.
 - **Página del anfitrión** (`/anfitriones/:id`): solo existe para quien tiene algo publicado, no
   es de prueba ni está bloqueado, y nunca muestra el correo.
 - `sembrarOfertas()` puso los vehículos y experiencias de demo una sola vez (31/12/2026): la

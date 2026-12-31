@@ -17,16 +17,12 @@ export interface DetallesOferta {
   anio?: number;
   transmision?: (typeof TRANSMISIONES)[number];
   modalidad?: (typeof MODALIDADES)[number];
-  /** Empresa habilitada para transporte especial: obligatoria con conductor. */
-  empresaTransporte?: string;
   // Experiencia
   duracionHoras?: number;
   idiomas?: string;
   incluye?: string;
   /** Horas de salida, "08:00, 15:00". */
   horarios?: string;
-  /** Tarjeta profesional de guía de turismo, si la tiene. */
-  tarjetaGuia?: string;
 }
 
 export const TEXTOS: Record<
@@ -63,7 +59,7 @@ export function detallesDe(
     return null;
   }
   if (tipo === 'VEHICULO') {
-    const { marca, anio, transmision, modalidad, empresaTransporte } = datos;
+    const { marca, anio, transmision, modalidad } = datos;
     if (!marca?.trim()) {
       throw new BadRequestException('Escribe la marca y la línea del vehículo');
     }
@@ -72,27 +68,18 @@ export function detallesDe(
         'Indica si el vehículo va con conductor o sin conductor',
       );
     }
-    // Llevar pasajeros cobrando es servicio público (Decreto 1079 de 2015): solo lo presta
-    // una empresa habilitada por el Ministerio de Transporte, no un particular.
-    if (modalidad === 'CON_CONDUCTOR' && !empresaTransporte?.trim()) {
-      throw new BadRequestException(
-        'Con conductor, escribe la empresa de transporte especial habilitada que presta el servicio',
-      );
-    }
     return limpiar({
       marca,
       anio,
       transmision,
       modalidad,
-      empresaTransporte:
-        modalidad === 'CON_CONDUCTOR' ? empresaTransporte : undefined,
     });
   }
-  const { duracionHoras, idiomas, incluye, horarios, tarjetaGuia } = datos;
+  const { duracionHoras, idiomas, incluye, horarios } = datos;
   if (!duracionHoras) {
     throw new BadRequestException('Indica cuántas horas dura la experiencia');
   }
-  return limpiar({ duracionHoras, idiomas, incluye, horarios, tarjetaGuia });
+  return limpiar({ duracionHoras, idiomas, incluye, horarios });
 }
 
 function limpiar(datos: DetallesOferta): DetallesOferta {

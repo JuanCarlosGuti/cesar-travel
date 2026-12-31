@@ -213,6 +213,11 @@ export class ApiService {
     return this.http.get<ResumenResenas[]>('/api/resenas/resumen', { params });
   }
 
+  /** La calificación de una persona, sumando todo lo que ofrece. */
+  resumenAnfitrion(id: number): Observable<{ promedio: number; cantidad: number }> {
+    return this.http.get<{ promedio: number; cantidad: number }>(`/api/resenas/anfitrion/${id}`);
+  }
+
   misResenas(): Observable<number[]> {
     return this.http.get<number[]>('/api/resenas/mias');
   }

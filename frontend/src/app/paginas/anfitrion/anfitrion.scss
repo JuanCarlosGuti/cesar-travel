@@ -34,6 +34,7 @@
   font-size: 2rem;
   font-weight: 700;
   height: 88px;
+  width: 88px;
   place-items: center;
 }
 
@@ -94,4 +95,21 @@ h1 {
   .grilla {
     grid-template-columns: 1fr;
   }
+}
+
+.nota {
+  margin: 0 0 10px;
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  gap: 8px;
+}
+
+// Sobre Noche, el gris de las estrellas y su cuenta no se leían.
+.nota app-estrellas {
+  background: $light;
+  border-radius: 999px;
+  color: $Dark;
+  padding: 4px 12px;
 }

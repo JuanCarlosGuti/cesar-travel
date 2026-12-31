@@ -89,6 +89,23 @@ export class ResenasService {
     }));
   }
 
+  /** La calificación de una persona: la de todo lo que ofrece, junto. */
+  async resumirAnfitrion(
+    id: number,
+  ): Promise<{ promedio: number; cantidad: number }> {
+    const fila = await this.resenas
+      .createQueryBuilder('resena')
+      .innerJoin('resena.propiedad', 'propiedad')
+      .select('AVG(resena.puntaje)', 'promedio')
+      .addSelect('COUNT(resena.id)', 'cantidad')
+      .where('propiedad.duenioId = :id', { id })
+      .getRawOne<{ promedio: string | null; cantidad: string }>();
+    return {
+      promedio: Number(Number(fila?.promedio ?? 0).toFixed(2)),
+      cantidad: Number(fila?.cantidad ?? 0),
+    };
+  }
+
   /** Ids que el usuario ya reseñó — el frontend oculta el botón en esas reservas. */
   async misPropiedadesResenadas(autor: UsuarioAutenticado): Promise<number[]> {
     const resenas = await this.resenas.find({

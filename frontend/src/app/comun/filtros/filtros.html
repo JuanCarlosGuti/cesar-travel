@@ -24,7 +24,7 @@
   <label class="campo campo--orden">
     <span>Ordenar por</span>
     <select #orden name="orden" (change)="elegirOrden(orden.value)">
-      <option value="" [selected]="!filtros().orden">Sin orden</option>
+      <option value="" [selected]="!filtros().orden">Calificación</option>
       <option value="precio_asc" [selected]="filtros().orden === 'precio_asc'">Menor precio</option>
       <option value="precio_desc" [selected]="filtros().orden === 'precio_desc'">
         Mayor precio

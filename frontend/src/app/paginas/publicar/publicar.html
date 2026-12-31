@@ -161,31 +161,9 @@
             <span>¿Quién maneja?</span>
             <select formControlName="modalidad">
               <option value="SIN_CONDUCTOR">Quien lo alquila</option>
-              <option value="CON_CONDUCTOR">Va con conductor</option>
+              <option value="CON_CONDUCTOR">Yo, voy como conductor</option>
             </select>
           </label>
-
-          @if (formulario.controls.empresaTransporte.enabled) {
-            <label class="campo campo-ancho">
-              <span>Empresa de transporte habilitada</span>
-              <input
-                type="text"
-                formControlName="empresaTransporte"
-                maxlength="120"
-                aria-describedby="nota-empresa"
-              />
-              @if (
-                formulario.controls.empresaTransporte.touched &&
-                formulario.controls.empresaTransporte.invalid
-              ) {
-                <small class="error-campo">Escribe la empresa que presta el servicio.</small>
-              }
-              <small id="nota-empresa" class="nota-campo">
-                Llevar pasajeros cobrando es transporte público: en Colombia solo lo puede prestar
-                una empresa habilitada por el Ministerio de Transporte.
-              </small>
-            </label>
-          }
         }
 
         @if (tipo() === 'EXPERIENCIA') {
@@ -207,11 +185,6 @@
           <label class="campo">
             <span>Idiomas <em>(opcional)</em></span>
             <input type="text" formControlName="idiomas" maxlength="120" placeholder="Español" />
-          </label>
-
-          <label class="campo">
-            <span>Tarjeta de guía de turismo <em>(si eres guía)</em></span>
-            <input type="text" formControlName="tarjetaGuia" maxlength="40" />
           </label>
 
           <label class="campo campo-ancho">
@@ -393,19 +366,6 @@
           ></textarea>
         </label>
 
-        <label class="campo campo-ancho">
-          <span>Registro Nacional de Turismo, RNT <em>(si lo tienes)</em></span>
-          <input
-            type="text"
-            formControlName="rnt"
-            maxlength="20"
-            aria-describedby="nota-rnt"
-          />
-          <small id="nota-rnt" class="nota-campo">
-            La ley lo pide a quien hospeda turistas, les alquila vehículos o trabaja como guía. Se
-            tramita en la Cámara de Comercio.
-          </small>
-        </label>
       </fieldset>
 
       <div class="pie">

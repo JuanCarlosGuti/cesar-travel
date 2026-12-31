@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, of, switchMap } from 'rxjs';
+import { EstrellasComponent } from '../../comun/estrellas/estrellas';
 import { EsqueletoTarjetasComponent } from '../../comun/esqueleto-tarjetas/esqueleto-tarjetas';
 import { TarjetaPropiedadComponent } from '../../comun/tarjeta-propiedad/tarjeta-propiedad';
 import { ApiService } from '../../nucleo/api';
@@ -22,7 +23,7 @@ const ORDEN: TipoOferta[] = ['EXPERIENCIA', 'ALOJAMIENTO', 'VEHICULO'];
 
 @Component({
   selector: 'app-anfitrion',
-  imports: [EsqueletoTarjetasComponent, RouterLink, TarjetaPropiedadComponent],
+  imports: [EstrellasComponent, EsqueletoTarjetasComponent, RouterLink, TarjetaPropiedadComponent],
   templateUrl: './anfitrion.html',
   styleUrl: './anfitrion.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,7 @@ export class AnfitrionComponent {
   private readonly titulo = inject(Title);
 
   protected readonly perfil = signal<PerfilAnfitrion | null>(null);
+  protected readonly nota = signal<{ promedio: number; cantidad: number } | null>(null);
   protected readonly cargando = signal(true);
 
   protected readonly iniciales = computed(() => {
@@ -55,6 +57,12 @@ export class AnfitrionComponent {
       )
       .subscribe((perfil) => {
         this.perfil.set(perfil);
+        this.nota.set(null);
+        if (perfil) {
+          this.api
+            .resumenAnfitrion(perfil.id)
+            .subscribe({ next: (nota) => this.nota.set(nota), error: () => undefined });
+        }
         this.cargando.set(false);
         if (perfil) {
           this.titulo.setTitle(`${perfil.nombre} ${perfil.apellido} · ${MARCA}`);

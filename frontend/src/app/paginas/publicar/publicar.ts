@@ -200,13 +200,11 @@ export class PublicarComponent {
     municipioId: this.fb.control<number | null>(null, [Validators.required]),
     descripcion: this.fb.nonNullable.control('', [Validators.required]),
     caracteristicaIds: this.fb.nonNullable.control<number[]>([], [alMenosUna]),
-    rnt: this.fb.nonNullable.control(''),
     // Solo quedan activos los del tipo elegido (ver ajustarAlTipo).
     marca: this.fb.nonNullable.control('', [Validators.required]),
     anio: this.fb.control<number | null>(null, [Validators.min(1950), Validators.max(2100)]),
     transmision: this.fb.nonNullable.control<'' | 'MECANICA' | 'AUTOMATICA'>(''),
     modalidad: this.fb.nonNullable.control<'SIN_CONDUCTOR' | 'CON_CONDUCTOR'>('SIN_CONDUCTOR'),
-    empresaTransporte: this.fb.nonNullable.control('', [Validators.required]),
     duracionHoras: this.fb.control<number | null>(null, [
       Validators.required,
       Validators.min(1),
@@ -216,7 +214,6 @@ export class PublicarComponent {
     horarios: this.fb.nonNullable.control(''),
     idiomas: this.fb.nonNullable.control(''),
     incluye: this.fb.nonNullable.control(''),
-    tarjetaGuia: this.fb.nonNullable.control(''),
     normas: this.fb.nonNullable.control(''),
     saludYSeguridad: this.fb.nonNullable.control(''),
     politicaCancelacion: this.fb.nonNullable.control(''),
@@ -227,10 +224,6 @@ export class PublicarComponent {
     this.destroyRef.onDestroy(() => {
       this.nuevosArchivos().forEach((item) => URL.revokeObjectURL(item.previa));
     });
-
-    this.formulario.controls.modalidad.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe(() => this.ajustarEmpresa());
 
     const id = Number(this.ruta.snapshot.paramMap.get('id'));
     if (id) {
@@ -262,7 +255,7 @@ export class PublicarComponent {
     const deCadaTipo = {
       ALOJAMIENTO: [c.habitaciones, c.banos],
       VEHICULO: [c.marca, c.anio, c.transmision, c.modalidad],
-      EXPERIENCIA: [c.duracionHoras, c.horarios, c.idiomas, c.incluye, c.tarjetaGuia],
+      EXPERIENCIA: [c.duracionHoras, c.horarios, c.idiomas, c.incluye],
     };
     for (const cual of TIPOS_OFERTA) {
       for (const control of deCadaTipo[cual]) {
@@ -272,17 +265,6 @@ export class PublicarComponent {
           control.disable({ emitEvent: false });
         }
       }
-    }
-    this.ajustarEmpresa();
-  }
-
-  /** La empresa de transporte solo se pide si el vehículo va con conductor. */
-  private ajustarEmpresa(): void {
-    const { modalidad, empresaTransporte } = this.formulario.controls;
-    if (this.tipo() === 'VEHICULO' && modalidad.value === 'CON_CONDUCTOR') {
-      empresaTransporte.enable({ emitEvent: false });
-    } else {
-      empresaTransporte.disable({ emitEvent: false });
     }
   }
 
@@ -399,7 +381,6 @@ export class PublicarComponent {
       habitaciones: propiedad.habitaciones ?? 1,
       banos: propiedad.banos ?? 1,
       ...propiedad.detalles,
-      rnt: propiedad.rnt ?? '',
       precioPorNoche: propiedad.precioPorNoche,
       capacidad: propiedad.capacidad,
       direccion: propiedad.direccion,
@@ -410,7 +391,6 @@ export class PublicarComponent {
       saludYSeguridad: propiedad.saludYSeguridad ?? '',
       politicaCancelacion: propiedad.politicaCancelacion ?? '',
     });
-    this.ajustarEmpresa();
     this.imagenesExistentes.set(propiedad.imagenes ?? []);
   }
 
@@ -420,19 +400,17 @@ export class PublicarComponent {
       return undefined;
     }
     const c = this.formulario.controls;
-    const { marca, anio, transmision, modalidad, empresaTransporte } = c;
-    const { duracionHoras, horarios, idiomas, incluye, tarjetaGuia } = c;
+    const { marca, anio, transmision, modalidad } = c;
+    const { duracionHoras, horarios, idiomas, incluye } = c;
     const campos = {
       marca,
       anio,
       transmision,
       modalidad,
-      empresaTransporte,
       duracionHoras,
       horarios,
       idiomas,
       incluye,
-      tarjetaGuia,
     };
     return Object.fromEntries(
       Object.entries(campos)
@@ -550,7 +528,6 @@ export class PublicarComponent {
       habitaciones: deAlojamiento ? Number(valores.habitaciones) : undefined,
       banos: deAlojamiento ? Number(valores.banos) : undefined,
       detalles: this.detalles(),
-      rnt: valores.rnt.trim() || undefined,
       precioPorNoche: Number(valores.precioPorNoche),
       capacidad: Number(valores.capacidad),
       categoriaId: Number(valores.categoriaId),

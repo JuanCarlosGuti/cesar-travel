@@ -41,11 +41,6 @@ export class DetallesDto implements DetallesOferta {
   modalidad?: DetallesOferta['modalidad'];
 
   @IsOptional()
-  @IsString()
-  @MaxLength(120)
-  empresaTransporte?: string;
-
-  @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'La duración va en horas completas' })
   @Min(1, { message: 'La duración es de mínimo 1 hora' })
@@ -66,11 +61,6 @@ export class DetallesDto implements DetallesOferta {
   @IsString()
   @MaxLength(80)
   horarios?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(40)
-  tarjetaGuia?: string;
 }
 
 /** Un alojamiento es lo que se publica si no se dice otra cosa. */
@@ -117,11 +107,6 @@ export class PropiedadDto {
   @ValidateNested()
   @Type(() => DetallesDto)
   detalles?: DetallesDto;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(20, { message: 'El RNT admite hasta 20 caracteres' })
-  rnt?: string;
 
   /** En pesos. Opcional en la API para no romper a quien edita algo publicado sin precio. */
   @IsOptional()
@@ -219,7 +204,6 @@ export function imagenesOrdenadas(propiedad: Propiedad): Imagen[] {
 export function aDetalle(propiedad: Propiedad) {
   return {
     ...aResumen(propiedad),
-    rnt: propiedad.rnt ?? null,
     descripcion: propiedad.descripcion,
     normas: propiedad.normas,
     saludYSeguridad: propiedad.saludYSeguridad,

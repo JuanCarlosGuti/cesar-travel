@@ -36,6 +36,11 @@ export class ResenasController {
     return resenas.map(aResenaResponse);
   }
 
+  @Get('anfitrion/:id')
+  deAnfitrion(@Param('id', ParseIntPipe) id: number) {
+    return this.resenas.resumirAnfitrion(id);
+  }
+
   /** Promedios en lote (?propiedadIds=1,2,3) para las estrellas de las tarjetas. */
   @Get('resumen')
   resumen(@Query('propiedadIds') propiedadIds?: string) {

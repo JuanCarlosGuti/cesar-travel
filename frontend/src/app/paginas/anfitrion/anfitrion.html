@@ -6,6 +6,16 @@
       <span class="avatar" aria-hidden="true">{{ iniciales() }}</span>
       <div>
         <h1>{{ a.nombre }} {{ a.apellido }}</h1>
+        @if (nota(); as nota) {
+          <p class="nota">
+            @if (nota.cantidad) {
+              <app-estrellas [valor]="nota.promedio" [cantidad]="nota.cantidad" />
+              <strong>{{ nota.promedio.toFixed(1).replace('.', ',') }}</strong>
+            } @else {
+              Nuevo en Del Valle al Mar: todavía sin calificaciones
+            }
+          </p>
+        }
         @if (a.presentacion) {
           <p class="presentacion">{{ a.presentacion }}</p>
         }

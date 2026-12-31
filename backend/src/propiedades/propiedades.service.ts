@@ -17,6 +17,7 @@ import sharp from 'sharp';
 import { UsuarioAutenticado } from '../comun/jwt.guard';
 import { Usuario } from '../auth/entidades/usuario.entity';
 import { Caracteristica } from '../catalogo/entidades/caracteristica.entity';
+import { Resena } from '../resenas/entidades/resena.entity';
 import { Categoria } from '../catalogo/entidades/categoria.entity';
 import { Municipio } from '../catalogo/entidades/municipio.entity';
 import { PropiedadDto } from './dto/propiedad.dto';
@@ -101,7 +102,32 @@ export class PropiedadesService {
     );
     return filtros.orden
       ? ordenarPorPrecio(conServicios, filtros.orden)
-      : conServicios;
+      : this.ordenarPorCalificacion(conServicios);
+  }
+
+  /**
+   * Sin otro orden, primero lo mejor calificado. La nota se promedia con tres de 4 puntos:
+   * así una sola reseña de 5 no le gana a veinte de 4,9, y lo nuevo, que parte de 4, no
+   * queda por debajo de lo mal calificado.
+   */
+  private async ordenarPorCalificacion(
+    propiedades: Propiedad[],
+  ): Promise<Propiedad[]> {
+    const filas = await this.propiedades.manager
+      .createQueryBuilder(Resena, 'resena')
+      .select('resena.propiedadId', 'id')
+      .addSelect('SUM(resena.puntaje)', 'suma')
+      .addSelect('COUNT(resena.id)', 'cantidad')
+      .groupBy('resena.propiedadId')
+      .getRawMany<{ id: number; suma: string; cantidad: string }>();
+    const notas = new Map(
+      filas.map((f) => [
+        Number(f.id),
+        (Number(f.suma) + 3 * 4) / (Number(f.cantidad) + 3),
+      ]),
+    );
+    const nota = (p: Propiedad) => notas.get(p.id) ?? 4;
+    return [...propiedades].sort((a, b) => nota(b) - nota(a));
   }
 
   async buscarPorId(id: number): Promise<Propiedad> {
@@ -372,7 +398,6 @@ export class PropiedadesService {
       : null;
     propiedad.banos = conHabitaciones ? (datos.banos ?? null) : null;
     propiedad.detalles = detalles;
-    propiedad.rnt = datos.rnt?.trim() || null;
     // Si no viene, se conserva el que había: no mandarlo no es pedir que se borre.
     propiedad.precioPorNoche =
       datos.precioPorNoche ?? propiedad.precioPorNoche ?? null;
